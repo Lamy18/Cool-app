@@ -7,4 +7,9 @@
     <string name="widget_small_desc">Your pet and today\'s habit progress</string>
     <string name="pet_desc">Your Dayflow pet</string>
     <string name="open_app">Open Dayflow</string>
+    <string name="widget_spend">Spend · Left today</string>
+    <string name="widget_spend_desc">How much you can still spend today, with a quick add button</string>
+    <string name="spend_left_today">Left to spend today</string>
+    <string name="spend_add">Log a spend</string>
+    <string name="spend_open">Open Spend</string>
 </resources>

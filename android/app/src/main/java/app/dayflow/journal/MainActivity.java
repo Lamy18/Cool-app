@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 /** Dayflow full screen in a WebView, plus a bridge so the page can refresh the home-screen widgets. */
 public class MainActivity extends Activity {
     static final String BASE = "https://lamy18.github.io/Cool-app/journal/";
+    static final String SPEND = "https://lamy18.github.io/Cool-app/spend/";
     private static final int REQ_FILE = 2;
     private static final int REQ_SAVE = 3;
 
@@ -51,7 +52,8 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
-                boolean ours = "lamy18.github.io".equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/Cool-app/journal");
+                String path = u.getPath();
+                boolean ours = "lamy18.github.io".equals(u.getHost()) && path != null && (path.startsWith("/Cool-app/journal") || path.startsWith("/Cool-app/spend"));
                 if (ours) return false;
                 // Other links (e.g. the other games) open in the normal browser
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
@@ -79,14 +81,25 @@ public class MainActivity extends Activity {
 
     private static String urlFor(Intent intent) {
         String tab = intent == null ? null : intent.getStringExtra("tab");
+        if (tab != null && tab.startsWith("spend")) return SPEND + "#" + spendHash(tab);
         return BASE + (tab != null ? "#" + tab : "");
+    }
+
+    private static String spendHash(String tab) {
+        return "spend-add".equals(tab) ? "add" : "home";
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         String tab = intent.getStringExtra("tab");
-        if (tab != null && tab.matches("[a-z]+")) web.evaluateJavascript("location.hash='#" + tab + "'", null);
+        if (tab == null || !tab.matches("[a-z-]+")) return;
+        boolean wantSpend = tab.startsWith("spend");
+        String now = web.getUrl();
+        boolean onSpend = now != null && now.startsWith(SPEND);
+        // Same page already open: just switch its tab. Otherwise load the other page (Dayflow or Spend).
+        if (wantSpend == onSpend) web.evaluateJavascript("location.hash='#" + (wantSpend ? spendHash(tab) : tab) + "'", null);
+        else web.loadUrl(urlFor(intent));
     }
 
     @Override
@@ -117,9 +130,9 @@ public class MainActivity extends Activity {
             if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingBackup != null) {
                 try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
                     out.write(pendingBackup.getBytes(StandardCharsets.UTF_8));
-                    Toast.makeText(this, "Backup saved", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show();
                 } catch (Exception e) {
-                    Toast.makeText(this, "Couldn't save the backup", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Couldn't save the file", Toast.LENGTH_LONG).show();
                 }
             }
             pendingBackup = null;
@@ -135,12 +148,23 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void updateSpendWidget(String json) {
+            getSharedPreferences(WidgetUtil.PREFS, MODE_PRIVATE).edit().putString(WidgetUtil.SPEND_KEY, json).apply();
+            WidgetUtil.updateAll(MainActivity.this);
+        }
+
+        @JavascriptInterface
         public void saveBackup(final String json, final String fileName) {
+            saveFile(json, fileName, "application/json");
+        }
+
+        @JavascriptInterface
+        public void saveFile(final String json, final String fileName, final String mime) {
             runOnUiThread(() -> {
                 pendingBackup = json;
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("application/json");
+                i.setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
                 i.putExtra(Intent.EXTRA_TITLE, fileName);
                 try {
                     startActivityForResult(i, REQ_SAVE);

@@ -354,7 +354,7 @@ const store = {
   setFlag(k, v) { try { localStorage.setItem('dayflow:' + k, v ? '1' : '0'); } catch { /* ignore */ } },
 };
 
-const APP_VERSION = '7';
+const APP_VERSION = '8';
 // ================= Install / offline =================
 let installEvt = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -363,8 +363,11 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt 
 addEventListener('appinstalled', () => { installEvt = null; toast('Dayflow installed 🎉'); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => { /* offline support unavailable */ }));
+  // Reload only when a newer version takes over, not when offline support installs on the first visit
+  const hadController = !!navigator.serviceWorker.controller;
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
     const typing = ['TEXTAREA', 'INPUT'].includes(document.activeElement && document.activeElement.tagName);
     if (!reloaded && !typing) { reloaded = true; location.reload(); }
   });
@@ -717,6 +720,8 @@ function homeHTML() {
       <div class="pill white" style="margin-top:16px;background:#0b0b0b;color:#fff">+ Add a countdown</div>
     </button>`}
 
+    ${spendCardHTML()}
+
     <div class="grid2">
       <div class="card c-pink">
         <h3>Today's habits</h3>
@@ -749,7 +754,24 @@ function homeHTML() {
 
     ${installCardHTML()}
     <button class="wide-btn" id="reflectBtn">Write today's reflection ${ICON.arrow}</button>
-    <p class="footer-links"><a href="../">Earshot</a> · <a href="../trader/">Candle Crawl</a> · <a href="../cards/">Holo Pull</a></p>`;
+    <p class="footer-links"><a href="../">Earshot</a> · <a href="../trader/">Candle Crawl</a> · <a href="../cards/">Holo Pull</a> · <a href="../spend/">Spend</a></p>`;
+}
+// Spend (../spend/) shares this site's storage and leaves a short summary for this card
+function spendCardHTML() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem('spend-summary')); } catch (e) { s = null; }
+  const fmt = (c) => { const d = s.dec === 0 ? 0 : 2; return s.cur + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  let big = 'Track spending', meta = 'Log what you spend in two taps', over = false;
+  if (s && s.budget > 0) {
+    const left = s.date === todayKey() ? s.left : null;
+    if (left == null) { big = 'New day'; meta = 'Open Spend for today’s budget'; }
+    else { over = left < 0; big = fmt(left); meta = over ? 'over today’s budget' : 'left to spend today'; }
+  } else if (s) { big = s.date === todayKey() ? fmt(s.spentToday) : fmt(0); meta = 'spent today'; }
+  return `<a class="card dark" href="../spend/" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit">
+    <span style="width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-size:1.4rem;flex:none;background:${over ? 'var(--coral)' : 'var(--yellow)'}">💸</span>
+    <span style="flex:1;min-width:0"><span class="sub" style="margin:0;display:block">Spend</span><b class="num" style="font-family:var(--display);font-weight:600;font-size:1.25rem;letter-spacing:-.02em${over ? ';color:var(--coral)' : ''}">${big}</b><span class="sub" style="display:block">${meta}</span></span>
+    ${ICON.arrow.replace('<svg', '<svg width="22" height="22"')}
+  </a>`;
 }
 const avgRate = () => D.habits.length ? D.habits.reduce((a, h) => a + rate(h), 0) / D.habits.length : 0;
 function folderTile(color, icon, big, label) {

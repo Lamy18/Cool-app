@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spend">
+<title>Spend Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Same visual language as Dayflow: pure black, neon rounded cards, floating pill nav. Dark only. */
+  :root {
+    --bg: #050505; --surface: #121212; --surface-2: #1b1b1b; --line: #2a2a2a;
+    --text: #f5f5f5; --muted: #8d8d8d; --ink: #0b0b0b;
+    --yellow: #e8f24c; --lime: #d9f25b; --pink: #f27bc0; --blue: #4f8cff;
+    --green: #3be36e; --coral: #ff7a5c; --teal: #2ec4b6;
+    --gray-mark: #3d3d3d;
+    --display: "Unbounded", "Arial Black", system-ui, sans-serif;
+    --body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
+  html { overflow-x: clip; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--body); min-height: 100vh;
+    padding: calc(14px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  .app { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .app > *, .stack > *, .grid2 > * { min-width: 0; }
+  button, input, select { font: inherit; color: inherit; }
+  button { border: 0; background: none; cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+  .hidden { display: none !important; }
+  .num { font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { margin: 0; text-wrap: balance; }
+  .muted { color: var(--muted); }
+
+  .topbar { display: flex; align-items: center; gap: 12px; }
+  .topbar h1 { font-family: var(--display); font-weight: 600; font-size: 1.45rem; letter-spacing: -0.01em; flex: 1; min-width: 0; }
+  .sub { color: var(--muted); font-size: .85rem; margin-top: 2px; }
+  .iconbtn { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid #3a3a3a; display: grid; place-items: center; flex: none; color: #ddd; text-decoration: none; }
+  .iconbtn svg { width: 19px; height: 19px; }
+
+  .card { border-radius: 26px; padding: 18px; position: relative; overflow: hidden; }
+  .card.dark { background: var(--surface); border: 1px solid var(--line); }
+  .c-yellow { background: var(--yellow); color: var(--ink); }
+  .c-coral { background: var(--coral); color: var(--ink); }
+  .c-green { background: var(--green); color: var(--ink); }
+  .c-pink { background: var(--pink); color: var(--ink); }
+  .c-blue { background: var(--blue); color: var(--ink); }
+  .card h3 { font-family: var(--display); font-weight: 600; font-size: 1rem; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .card .meta { font-size: .78rem; opacity: .75; margin-top: 3px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .spacer { flex: 1; }
+  .sec { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 4px; }
+  .sec h2 { font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
+  .sec button, .link { color: var(--muted); font-size: .82rem; font-weight: 700; }
+
+  /* Hero: left to spend today */
+  .hero { padding: 20px 20px 18px; }
+  .hero .lbl { font-weight: 700; font-size: .85rem; display: flex; align-items: center; gap: 8px; }
+  .hero .big { font-family: var(--display); font-weight: 700; font-size: clamp(2.5rem, 13vw, 3.4rem); letter-spacing: -0.03em; line-height: 1.05; margin: 10px 0 14px; overflow-wrap: anywhere; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: .74rem; font-weight: 800; background: var(--ink); color: #fff; }
+  .chip svg { width: 13px; height: 13px; }
+  .meter { height: 10px; border-radius: 999px; background: rgba(11,11,11,.22); overflow: hidden; }
+  .meter i { display: block; height: 100%; border-radius: 999px; background: var(--ink); transition: width .5s cubic-bezier(.3,1.2,.5,1); }
+  .dark .meter { background: #262626; }
+  .dark .meter i { background: var(--yellow); }
+  .hero .foot { display: flex; justify-content: space-between; gap: 10px; font-size: .8rem; font-weight: 700; margin-top: 8px; }
+  .stat .v { font-family: var(--display); font-weight: 600; font-size: 1.2rem; letter-spacing: -0.02em; margin-top: 8px; overflow-wrap: anywhere; }
+  .stat .k { font-size: .78rem; font-weight: 700; opacity: .8; }
+  .stat .d { font-size: .74rem; margin-top: 6px; color: var(--muted); }
+  .stat .meter { margin-top: 10px; height: 6px; }
+
+  /* Quick re-add chips */
+  .quick { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+  .quick::-webkit-scrollbar { display: none; }
+  .quick button { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 700; font-size: .85rem; white-space: nowrap; }
+  .quick button b { color: var(--muted); font-weight: 700; }
+  .quick button:active { transform: scale(.95); }
+
+  /* Transactions */
+  .tx { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-radius: 16px; width: 100%; text-align: left; }
+  .tx:active { background: var(--surface-2); }
+  .tx .em { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-size: 1.25rem; flex: none; }
+  .tx .mid { flex: 1; min-width: 0; }
+  .tx .mid b { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx .mid small { color: var(--muted); font-size: .76rem; }
+  .tx .amt { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .bg-yellow { background: var(--yellow); } .bg-pink { background: var(--pink); } .bg-blue { background: var(--blue); }
+  .bg-green { background: var(--green); } .bg-coral { background: var(--coral); } .bg-teal { background: var(--teal); } .bg-lime { background: var(--lime); }
+  .dayhead { display: flex; justify-content: space-between; font-size: .78rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 12px 4px 2px; }
+  .empty { text-align: center; color: var(--muted); padding: 22px 10px; font-size: .9rem; }
+  .empty .e { font-size: 2rem; display: block; margin-bottom: 6px; }
+
+  /* Filters */
+  .search { width: 100%; padding: 13px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); outline: none; }
+  .filters { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters button { flex: none; padding: 8px 13px; border-radius: 999px; border: 1.5px solid #3a3a3a; font-weight: 700; font-size: .82rem; white-space: nowrap; }
+  .filters button.on { background: #fff; color: var(--ink); border-color: #fff; }
+
+  /* Charts */
+  .chart { position: relative; margin-top: 12px; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { font-family: var(--body); font-size: 11px; fill: var(--muted); font-weight: 700; }
+  .chart .vlab { fill: var(--text); font-weight: 800; }
+  .grow { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .6s cubic-bezier(.3,1.25,.5,1) both; }
+  @keyframes grow { from { transform: scaleY(0); } }
+  .growx { transform-origin: 0 50%; animation: growx .6s cubic-bezier(.3,1.2,.5,1) both; }
+  @keyframes growx { from { transform: scaleX(0); } }
+  .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1s ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .hit { fill: transparent; cursor: pointer; }
+  .tip { position: absolute; z-index: 5; pointer-events: none; background: #f5f5f5; color: var(--ink); border-radius: 12px; padding: 8px 10px; font-size: .78rem; font-weight: 600; line-height: 1.35; box-shadow: 0 8px 20px rgba(0,0,0,.5); white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); }
+  .tip b { font-weight: 800; }
+  .tip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 1px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .76rem; font-weight: 700; color: var(--muted); margin-top: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .legend i.dash { background: repeating-linear-gradient(90deg, #8d8d8d 0 4px, transparent 4px 7px); }
+  .legend i.sq { width: 10px; height: 10px; border-radius: 3px; }
+
+  .mlist { display: grid; gap: 14px; margin-top: 14px; }
+  .mrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; text-align: left; width: 100%; }
+  .mrow .nm { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mrow .fig { font-weight: 800; font-variant-numeric: tabular-nums; font-size: .9rem; }
+  .mrow .fig small { color: var(--muted); font-weight: 700; margin-left: 6px; }
+  .mrow .track { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: #262626; overflow: hidden; }
+  .mrow .track i { display: block; height: 100%; background: var(--pink); border-radius: 0 4px 4px 0; }
+
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 12px; }
+  .cal .h { text-align: center; font-size: .7rem; font-weight: 800; color: var(--muted); padding-bottom: 2px; }
+  .cal button { aspect-ratio: 1; border-radius: 10px; font-size: .72rem; font-weight: 800; display: grid; place-items: center; color: #e8e8e8; font-variant-numeric: tabular-nums; }
+  .cal button.future { border: 1px dashed #333; color: #555; }
+  .cal button.today { outline: 2px solid #fff; outline-offset: 1px; }
+
+  .cyc { display: flex; align-items: center; gap: 8px; }
+  .cyc .lbl { flex: 1; text-align: center; font-weight: 800; }
+  .cyc .lbl small { display: block; color: var(--muted); font-weight: 700; font-size: .75rem; }
+
+  /* Settings */
+  .setrow { display: flex; align-items: center; gap: 12px; padding: 14px 2px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; }
+  .setrow:last-child { border-bottom: 0; }
+  .setrow .t { flex: 1; min-width: 0; font-weight: 700; }
+  .setrow .t small { display: block; color: var(--muted); font-weight: 600; font-size: .76rem; margin-top: 2px; }
+  .setrow .v { color: var(--muted); font-weight: 700; }
+  .pill { padding: 12px 18px; border-radius: 999px; font-weight: 800; }
+  .pill.white { background: #fff; color: var(--ink); }
+  .pill.ghost { border: 1.5px solid #3a3a3a; }
+  .pill.danger { color: var(--coral); border: 1.5px solid #4a2a22; }
+  .pill.wide { width: 100%; }
+
+  /* Nav */
+  .nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; gap: 4px; padding: 7px; border-radius: 999px; background: #161616; border: 1px solid #2a2a2a; box-shadow: 0 12px 30px rgba(0,0,0,.6); }
+  .nav button { height: 44px; min-width: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; color: #bdbdbd; font-weight: 700; font-size: .85rem; transition: background .25s, color .25s; }
+  .nav button svg { width: 20px; height: 20px; }
+  .nav button span { display: none; }
+  .nav button.on { background: #fff; color: var(--ink); }
+  .nav button.on span { display: inline; }
+  .nav .add { background: var(--yellow); color: var(--ink); width: 52px; height: 52px; margin: -4px 4px; padding: 0; box-shadow: 0 0 0 4px #161616, 0 6px 18px rgba(232,242,76,.35); }
+  .nav .add svg { width: 24px; height: 24px; }
+  .nav .add:active { transform: scale(.92); }
+
+  /* Bottom sheet */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 40; animation: fade .2s; }
+  @keyframes fade { from { opacity: 0; } }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-width: 520px; margin: 0 auto; background: #151515; border: 1px solid var(--line); border-bottom: 0; border-radius: 28px 28px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); max-height: 94vh; overflow-y: auto; animation: up .32s cubic-bezier(.2,1.1,.4,1); }
+  @keyframes up { from { transform: translateY(100%); } }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: #3a3a3a; margin: 0 auto 10px; }
+  .sheet h3 { font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
+  .amtrow { display: flex; align-items: center; gap: 10px; }
+  .amtbig { flex: 1; min-width: 0; font-family: var(--display); font-weight: 700; font-size: clamp(2.2rem, 12vw, 3rem); letter-spacing: -0.03em; overflow-wrap: anywhere; line-height: 1.1; }
+  .amtbig.zero { color: #555; }
+  .amtbig.shake { animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .datechip { position: relative; padding: 8px 12px; border-radius: 999px; border: 1.5px solid #3a3a3a; font-weight: 700; font-size: .8rem; white-space: nowrap; }
+  .datechip input { position: absolute; inset: 0; opacity: 0; width: 100%; }
+  .note { width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); outline: none; }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .keys button { height: 52px; border-radius: 16px; background: var(--surface-2); font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .keys button:active { background: #2a2a2a; transform: scale(.96); }
+  .keys button svg { width: 24px; height: 24px; }
+  .cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .cats button { border-radius: 18px; padding: 10px 4px 9px; color: var(--ink); font-weight: 800; font-size: .72rem; display: grid; justify-items: center; gap: 2px; transition: transform .15s; min-width: 0; }
+  .cats button .e { font-size: 1.35rem; }
+  .cats button span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
+  .cats button:active { transform: scale(.93); }
+  .cats button.sel { box-shadow: 0 0 0 3px #151515, 0 0 0 5px #fff; }
+  .hint { text-align: center; color: var(--muted); font-size: .76rem; font-weight: 700; margin-top: 10px; }
+  .field { display: grid; gap: 6px; margin-top: 12px; font-weight: 700; font-size: .85rem; }
+  .field input, .field select { padding: 13px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); outline: none; width: 100%; }
+  .emojis { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 8px; }
+  .emojis button { font-size: 1.3rem; padding: 6px 0; border-radius: 10px; }
+  .emojis button.sel { background: #2e2e2e; }
+  .swatches { display: flex; gap: 10px; margin-top: 8px; }
+  .swatches button { width: 32px; height: 32px; border-radius: 50%; }
+  .swatches button.sel { box-shadow: 0 0 0 3px #151515, 0 0 0 5px #fff; }
+
+  /* Onboarding */
+  .intro { min-height: calc(100vh - 140px); display: grid; align-content: center; gap: 16px; }
+  .intro .logo { font-family: var(--display); font-weight: 700; font-size: 2.6rem; letter-spacing: -0.03em; }
+  .intro .logo span { color: var(--yellow); }
+  .intro .bigin { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 14px 18px; }
+  .intro .bigin b { font-family: var(--display); font-size: 1.8rem; color: var(--muted); }
+  .intro .bigin input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-family: var(--display); font-weight: 700; font-size: 1.8rem; }
+  .curs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .curs button { padding: 8px 12px; border-radius: 999px; border: 1.5px solid #3a3a3a; font-weight: 800; }
+  .curs button.on { background: #fff; color: var(--ink); border-color: #fff; }
+  .stepper { display: flex; align-items: center; gap: 10px; }
+  .stepper button { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid #3a3a3a; font-size: 1.2rem; font-weight: 800; }
+  .stepper b { min-width: 2ch; text-align: center; font-size: 1.1rem; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; background: #f5f5f5; color: var(--ink); padding: 10px 10px 10px 16px; border-radius: 999px; font-weight: 700; font-size: .88rem; display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: toastIn .35s cubic-bezier(.2,1.3,.4,1); max-width: calc(100vw - 32px); }
+  .toast:not(:has(button)) { padding-right: 16px; }
+  .toast button { background: var(--ink); color: #fff; padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: .8rem; }
+  @keyframes toastIn { from { transform: translate(-50%, 30px); opacity: 0; } }
+  .enter > * { animation: rise .45s cubic-bezier(.2,1,.4,1) both; }
+  .enter > *:nth-child(2) { animation-delay: .04s; } .enter > *:nth-child(3) { animation-delay: .08s; } .enter > *:nth-child(4) { animation-delay: .12s; }
+  .enter > *:nth-child(5) { animation-delay: .16s; } .enter > *:nth-child(n+6) { animation-delay: .2s; }
+  @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+  .pop { animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { 40% { transform: scale(1.06); } }
+  .foot-note { margin: 4px 0 0; color: var(--muted); font-size: .75rem; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-delay: 0s !important; transition-duration: .001s !important; } .draw { stroke-dashoffset: 0; } }
+</style>
+</head>
+<body>
+<main class="app" id="app"></main>
+
+<nav class="nav hidden" id="nav" aria-label="Sections">
+  <button data-tab="home" aria-label="Today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Today</span></button>
+  <button data-tab="history" aria-label="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg><span>History</span></button>
+  <button class="add" id="navAdd" aria-label="Add a spend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-tab="stats" aria-label="Stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-9"/></svg><span>Stats</span></button>
+  <button data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+</nav>
+
+<script>
+'use strict';
+const APP_VERSION = '1';
+
+// ================= Storage =================
+const KEY = 'spend-v1';
+const store = {
+  load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } },
+  save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; } },
+};
+const DEFAULT_CATS = [
+  { id: 'food', name: 'Food', emoji: '🍔', color: 'yellow' },
+  { id: 'coffee', name: 'Coffee', emoji: '☕', color: 'coral' },
+  { id: 'transport', name: 'Transport', emoji: '🚌', color: 'blue' },
+  { id: 'shopping', name: 'Shopping', emoji: '🛍️', color: 'pink' },
+  { id: 'fun', name: 'Fun', emoji: '🎮', color: 'green' },
+  { id: 'groceries', name: 'Groceries', emoji: '🛒', color: 'lime' },
+  { id: 'bills', name: 'Bills', emoji: '🧾', color: 'teal' },
+  { id: 'other', name: 'Other', emoji: '✨', color: 'blue' },
+];
+let D = store.load() || { setup: false, budget: 0, cur: '$', startDay: 1, cats: DEFAULT_CATS.map(c => ({ ...c })), tx: [] };
+D.cats ||= DEFAULT_CATS.map(c => ({ ...c })); D.tx ||= []; D.startDay ||= 1;
+const save = () => { if (!store.save(D)) toast('Could not save on this device'); pushSummary(); };
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+// ================= Helpers =================
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const pad = (n) => String(n).padStart(2, '0');
+const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const dayDiff = (a, b) => Math.round((fromKey(keyOf(a)) - fromKey(keyOf(b))) / 864e5);
+const todayKey = () => keyOf(new Date());
+const fmtDate = (d, o) => d.toLocaleDateString('en-US', o || { weekday: 'short', month: 'short', day: 'numeric' });
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const buzz = (ms = 8) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const sum = (a) => a.reduce((s, t) => s + t.amt, 0);
+const CURS = ['$', '£', '€', '¥', '₹', '₩', '₱', 'A$', 'C$', 'R$', 'kr '];
+const NODEC = ['¥', '₩'];
+const dec = () => NODEC.includes(D.cur) ? 0 : 2;
+// Amounts are stored in hundredths (cents) as whole numbers so sums never drift
+function money(c, o = {}) {
+  const n = Math.abs(c) / 100, d = (o.short && n >= 100) || (o.short && n % 1 === 0) ? 0 : dec();
+  return (c < 0 && !o.abs ? '−' : '') + D.cur + n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+const catOf = (id) => D.cats.find(c => c.id === id) || D.cats.find(c => c.id === 'other') || { id: 'other', name: 'Other', emoji: '✨', color: 'yellow' };
+
+// ================= Budget cycle maths =================
+// The month runs from the chosen start day (e.g. payday) to the day before the next one.
+function startFor(y, m) {
+  const first = new Date(y, m, 1), last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  return new Date(first.getFullYear(), first.getMonth(), Math.min(D.startDay, last));
+}
+function cycleOf(date) {
+  let s = startFor(date.getFullYear(), date.getMonth());
+  if (keyOf(date) < keyOf(s)) s = startFor(date.getFullYear(), date.getMonth() - 1);
+  const e = addDays(startFor(s.getFullYear(), s.getMonth() + 1), -1);
+  return { start: s, end: e, days: dayDiff(e, s) + 1 };
+}
+function cycleAt(offset) {
+  const base = cycleOf(new Date()).start;
+  const s = startFor(base.getFullYear(), base.getMonth() + offset);
+  const e = addDays(startFor(s.getFullYear(), s.getMonth() + 1), -1);
+  return { start: s, end: e, days: dayDiff(e, s) + 1 };
+}
+const txIn = (c) => { const a = keyOf(c.start), b = keyOf(c.end); return D.tx.filter(t => t.date >= a && t.date <= b); };
+
+function budgetState(now = new Date()) {
+  const c = cycleOf(now), tk = keyOf(now), list = txIn(c);
+  const spentToday = sum(list.filter(t => t.date === tk));
+  const spentOther = sum(list.filter(t => t.date !== tk));
+  const daysLeft = dayDiff(c.end, now) + 1;
+  const allowance = Math.max(0, Math.floor((D.budget - spentOther) / daysLeft));
+  const monthSpent = spentOther + spentToday;
+  const tomorrow = daysLeft > 1 ? Math.max(0, Math.floor((D.budget - monthSpent) / (daysLeft - 1))) : null;
+  return { c, tk, spentToday, allowance, left: allowance - spentToday, monthSpent, monthLeft: D.budget - monthSpent, daysLeft, tomorrow, hasBudget: D.budget > 0 };
+}
+
+// ================= Sharing with the Dayflow app and its widget =================
+const NATIVE = window.DayflowAndroid || null;
+let pushTimer = null;
+function pushSummary() {
+  if (!D.setup) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => {
+    const b = budgetState();
+    const s = { date: b.tk, cur: D.cur, dec: dec(), budget: D.budget, allowance: b.allowance, spentToday: b.spentToday, left: b.left,
+      monthSpent: b.monthSpent, monthLeft: b.monthLeft, daysLeft: b.daysLeft, cycleEnd: keyOf(b.c.end), startDay: D.startDay };
+    try { localStorage.setItem('spend-summary', JSON.stringify(s)); } catch (e) {}   // Dayflow's home card reads this
+    try { if (NATIVE && typeof NATIVE.updateSpendWidget === 'function') NATIVE.updateSpendWidget(JSON.stringify(s)); } catch (e) {}
+  }, 250);
+}
+
+// ================= UI plumbing =================
+function toast(msg, action) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const el = document.createElement('div');
+  el.className = 'toast'; el.setAttribute('role', 'status');
+  el.innerHTML = `<span>${esc(msg)}</span>${action ? `<button>${esc(action.label)}</button>` : ''}`;
+  if (action) el.querySelector('button').onclick = () => { el.remove(); action.run(); };
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), action ? 4500 : 2200);
+}
+const ICON = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>',
+  del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 6H9l-6 6 6 6h12zM17 9l-6 6M11 9l6 6"/></svg>',
+  journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h11a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/></svg>',
+};
+
+let tab = 'home', hist = { q: '', cat: null, date: null }, statsOff = 0;
+const TABS = ['home', 'history', 'stats', 'settings'];
+function setTab(t) {
+  if (!TABS.includes(t)) t = 'home';
+  if (t !== tab) window.scrollTo(0, 0);
+  tab = t;
+  if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
+  render(true);
+}
+document.querySelectorAll('#nav button[data-tab]').forEach(b => b.onclick = () => { buzz(); setTab(b.dataset.tab); });
+$('navAdd').onclick = () => { buzz(); openAdd(); };
+addEventListener('hashchange', () => routeHash());
+function routeHash() {
+  const h = location.hash.slice(1);
+  if (h === 'add') { if (tab !== 'home') setTab('home'); else history.replaceState(null, '', '#home'); if (D.setup) openAdd(); return; }
+  if (TABS.includes(h) && h !== tab) setTab(h);
+}
+
+function render(animate) {
+  const app = $('app');
+  if (!D.setup) { $('nav').classList.add('hidden'); app.innerHTML = introHTML(); bindIntro(); return; }
+  $('nav').classList.remove('hidden');
+  document.querySelectorAll('#nav button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  app.innerHTML = ({ home: homeHTML, history: historyHTML, stats: statsHTML, settings: settingsHTML })[tab]();
+  app.classList.toggle('enter', !!animate);
+  ({ home: bindHome, history: bindHistory, stats: bindStats, settings: bindSettings })[tab]();
+  bindTips();
+}
+
+// ================= Onboarding =================
+let introCur = '$', introDay = 1;
+function introHTML() {
+  return `<section class="intro enter">
+    <div class="logo">spend<span>.</span></div>
+    <p class="muted" style="margin:0;font-size:1rem">Log what you spend in two taps and always know how much is left for today.</p>
+    <label class="field" style="margin-top:6px">How much can you spend each month?
+      <div class="bigin"><b id="inCurSym">${esc(introCur)}</b><input id="inBudget" inputmode="decimal" placeholder="800" autocomplete="off" aria-label="Monthly budget"></div>
+      <small class="muted" style="font-weight:600">Everyday money only: food, coffee, fun, shopping. Leave out rent if you like.</small>
+    </label>
+    <div class="field">Currency<div class="curs" id="inCurs">${CURS.map(c => `<button data-c="${esc(c)}" class="${c === introCur ? 'on' : ''}">${esc(c.trim())}</button>`).join('')}</div></div>
+    <div class="field">My month starts on day
+      <div class="stepper"><button id="dMinus" aria-label="Earlier">−</button><b id="dVal" class="num">${introDay}</b><button id="dPlus" aria-label="Later">+</button><small class="muted" style="font-weight:600">Pick your payday if you like</small></div>
+    </div>
+    <button class="pill white wide" id="startBtn" style="margin-top:8px">Start tracking</button>
+    <button class="link" id="skipBtn">No budget, just track what I spend</button>
+  </section>`;
+}
+function bindIntro() {
+  $('inCurs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; introCur = b.dataset.c; $('inCurSym').textContent = introCur; $('inCurs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  const setDay = (n) => { introDay = Math.min(28, Math.max(1, n)); $('dVal').textContent = introDay; };
+  $('dMinus').onclick = () => setDay(introDay - 1); $('dPlus').onclick = () => setDay(introDay + 1);
+  const start = (budget) => { D.setup = true; D.budget = budget; D.cur = introCur; D.startDay = introDay; save(); setTab('home'); toast('Tap + to log your first spend'); };
+  $('startBtn').onclick = () => {
+    const v = parseFloat(String($('inBudget').value).replace(/[^0-9.]/g, ''));
+    if (!(v > 0)) { $('inBudget').focus(); toast('Type a monthly amount, or tap "No budget"'); return; }
+    start(Math.round(v * 100));
+  };
+  $('skipBtn').onclick = () => start(0);
+  $('inBudget').onkeydown = (e) => { if (e.key === 'Enter') $('startBtn').click(); };
+}
+
+// ================= Today =================
+function topbar(title, sub) {
+  return `<header class="topbar"><div style="flex:1;min-width:0"><h1>${title}</h1><div class="sub">${sub}</div></div>
+    <a class="iconbtn" href="../journal/#home" aria-label="Open Dayflow">${ICON.journal}</a></header>`;
+}
+function txRow(t, showDate) {
+  const c = catOf(t.cat);
+  return `<button class="tx" data-tx="${t.id}"><span class="em bg-${c.color}">${c.emoji}</span>
+    <span class="mid"><b>${esc(t.note || c.name)}</b><small>${t.note ? esc(c.name) + ' · ' : ''}${showDate ? fmtDate(fromKey(t.date), { month: 'short', day: 'numeric' }) : timeOf(t)}</small></span>
+    <span class="amt">${money(t.amt)}</span></button>`;
+}
+const timeOf = (t) => t.t ? new Date(t.t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
+
+function quickPicks() {
+  // The things you log most often (same category, note and amount) become one-tap buttons
+  const seen = new Map();
+  D.tx.slice(-300).forEach(t => { const k = t.cat + '|' + (t.note || '').toLowerCase() + '|' + t.amt; const o = seen.get(k) || { n: 0, t }; o.n++; o.t = t; seen.set(k, o); });
+  return [...seen.values()].filter(o => o.n >= 2).sort((a, b) => b.n - a.n || b.t.t - a.t.t).slice(0, 6).map(o => o.t);
+}
+
+function homeHTML() {
+  const b = budgetState(), today = D.tx.filter(t => t.date === b.tk).sort((x, y) => y.t - x.t);
+  const quick = quickPicks();
+  const sub = `${fmtDate(new Date(), { weekday: 'long', month: 'short', day: 'numeric' })}${b.hasBudget ? ` · ${b.daysLeft} ${b.daysLeft === 1 ? 'day' : 'days'} left this month` : ''}`;
+  let hero;
+  if (b.hasBudget) {
+    const over = b.left < 0, pct = b.allowance > 0 ? Math.min(100, 100 * b.spentToday / b.allowance) : (b.spentToday > 0 ? 100 : 0);
+    hero = `<section class="card hero ${over ? 'c-coral' : 'c-yellow'}" id="hero">
+      <div class="lbl">${over ? 'Over today’s budget by' : 'Left to spend today'}<span class="spacer"></span>
+        <span class="chip">${over ? ICON.warn + 'Over' : ICON.check + 'On track'}</span></div>
+      <div class="big num" id="heroNum" data-v="${Math.abs(b.left)}">${money(Math.abs(b.left), { abs: true })}</div>
+      <div class="meter" role="img" aria-label="Spent ${money(b.spentToday)} of ${money(b.allowance)} today"><i style="width:${pct}%"></i></div>
+      <div class="foot"><span>Spent ${money(b.spentToday)}</span><span>Today’s budget ${money(b.allowance)}</span></div>
+    </section>
+    <div class="grid2">
+      <section class="card dark stat"><div class="k">Left this month</div><div class="v num">${money(b.monthLeft)}</div>
+        <div class="meter"><i style="width:${Math.min(100, 100 * b.monthSpent / D.budget)}%"></i></div>
+        <div class="d">${money(b.monthSpent)} of ${money(D.budget)} spent</div></section>
+      <section class="card dark stat"><div class="k">Tomorrow’s budget</div><div class="v num">${b.tomorrow == null ? '—' : money(b.tomorrow)}</div>
+        <div class="d">${b.tomorrow == null ? 'Last day of this month. A fresh budget starts tomorrow.' : b.left >= 0 ? 'If you stop spending now. What you save today rolls forward.' : 'Overspending today makes every day left a little smaller.'}</div></section>
+    </div>`;
+  } else {
+    hero = `<section class="card hero c-yellow" id="hero"><div class="lbl">Spent today</div>
+      <div class="big num" id="heroNum" data-v="${b.spentToday}">${money(b.spentToday)}</div>
+      <div class="foot"><span>This month ${money(b.monthSpent)}</span><button class="link" id="setBudget" style="color:var(--ink)">Set a budget →</button></div></section>`;
+  }
+  return `${topbar('Spend', sub)}
+    ${hero}
+    ${quick.length ? `<div class="sec"><h2>Again?</h2><span class="link">One tap to log</span></div>
+      <div class="quick" id="quick">${quick.map((t, i) => `<button data-q="${i}"><span>${catOf(t.cat).emoji}</span>${esc(t.note || catOf(t.cat).name)} <b>${money(t.amt, { short: true })}</b></button>`).join('')}</div>` : ''}
+    <section class="card dark"><div class="row"><h3>Last 7 days</h3><span class="spacer"></span><span class="link">Tap a bar</span></div>${weekChart(b)}</section>
+    <div class="sec"><h2>Today</h2>${today.length ? `<span class="link num">${today.length} ${today.length === 1 ? 'spend' : 'spends'}</span>` : ''}</div>
+    <section class="card dark" style="padding:8px 12px" id="todayList">${today.length ? today.map(t => txRow(t)).join('') : `<div class="empty"><span class="e">🪙</span>Nothing spent yet today. Tap <b>+</b> when you buy something.</div>`}</section>
+    <p class="foot-note">Spend version ${APP_VERSION}</p>`;
+}
+function bindHome() {
+  if ($('setBudget')) $('setBudget').onclick = () => setTab('settings');
+  if ($('quick')) { const q = quickPicks(); $('quick').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const t = q[+b.dataset.q]; addTx({ amt: t.amt, cat: t.cat, note: t.note, date: todayKey() }); }; }
+  bindTxList($('todayList'));
+  countUp($('heroNum'));
+}
+function countUp(el) {
+  if (!el || RM()) return;
+  const v = +el.dataset.v, t0 = performance.now(), dur = 650;
+  const step = (now) => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = money(Math.round(v * e), { abs: true }); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function bindTxList(root) { if (root) root.onclick = (e) => { const b = e.target.closest('[data-tx]'); if (b) openAdd(D.tx.find(t => t.id === b.dataset.tx)); }; }
+
+// ================= Charts =================
+// Last 7 days: one series, emphasis form (today in yellow, earlier days in gray), dashed line = today's budget.
+function weekChart(b) {
+  const days = [...Array(7)].map((_, i) => addDays(new Date(), i - 6));
+  const vals = days.map(d => sum(D.tx.filter(t => t.date === keyOf(d))));
+  const target = b.hasBudget ? b.allowance : 0;
+  const W = 320, H = 150, top = 22, base = 122, bw = 26, gap = (W - 7 * bw) / 7;
+  const max = Math.max(1, ...vals, target) * 1.12;
+  const y = (v) => base - (base - top) * v / max;
+  let s = '';
+  if (target > 0) s += `<line x1="0" x2="${W}" y1="${y(target)}" y2="${y(target)}" stroke="#8d8d8d" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <text x="${W}" y="${y(target) - 6}" text-anchor="end">today’s budget ${money(target, { short: true })}</text>`;
+  s += `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#2a2a2a"/>`;
+  days.forEach((d, i) => {
+    const x = gap / 2 + i * (bw + gap), v = vals[i], h = base - y(v), isT = i === 6;
+    const fill = isT ? 'var(--yellow)' : 'var(--gray-mark)';
+    if (v > 0) {
+      const r = Math.min(4, h);
+      s += `<path class="grow" style="animation-delay:${i * 40}ms" d="M${x} ${base}V${base - h + r}q0 -${r} ${r} -${r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${base}z" fill="${fill}"/>`;
+    }
+    if (isT || v === Math.max(...vals)) if (v > 0) s += `<text class="vlab" x="${x + bw / 2}" y="${base - h - 6}" text-anchor="middle">${money(v, { short: true })}</text>`;
+    s += `<text x="${x + bw / 2}" y="${base + 18}" text-anchor="middle" ${isT ? 'class="vlab"' : ''}>${isT ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'narrow' })}</text>`;
+    const top3 = topCats(D.tx.filter(t => t.date === keyOf(d)), 2).map(([c, a]) => `${catOf(c).emoji} ${money(a)}`).join(' · ');
+    s += `<rect class="hit" x="${x - gap / 2}" y="0" width="${bw + gap}" height="${H}" data-top="${Math.min(base - h, target > 0 ? y(target) : base) - 4}" data-tip="<b>${fmtDate(d)}</b><br>Spent ${money(v)}${top3 ? '<br>' + esc(top3) : ''}" data-day="${keyOf(d)}"/>`;
+  });
+  return `<div class="chart" data-chart="week"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Spending over the last 7 days">${s}</svg></div>`;
+}
+function topCats(list, n) {
+  const m = {}; list.forEach(t => { m[t.cat] = (m[t.cat] || 0) + t.amt; });
+  return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n);
+}
+
+// Pace: cumulative spending this month vs. an even pace to the budget. Two series, one axis.
+function paceChart(c, list) {
+  const W = 320, H = 170, L = 38, R = 30, top = 14, base = 140;
+  const isCur = keyOf(c.start) <= todayKey() && todayKey() <= keyOf(c.end);
+  const lastIdx = isCur ? dayDiff(new Date(), c.start) : c.days - 1;
+  const cum = []; let run = 0;
+  for (let i = 0; i <= lastIdx; i++) { run += sum(list.filter(t => t.date === keyOf(addDays(c.start, i)))); cum.push(run); }
+  const max = Math.max(D.budget, run, 1) * 1.08;
+  const x = (i) => L + (W - L - R) * (c.days === 1 ? 0 : i / (c.days - 1)), y = (v) => base - (base - top) * v / max;
+  let s = '';
+  [0, .5, 1].forEach(f => { const v = max / 1.08 * f; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#222"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${money(Math.round(v), { short: true })}</text>`; });
+  s += `<text x="${L}" y="${base + 18}">${fmtDate(c.start, { month: 'short', day: 'numeric' })}</text><text x="${W - R}" y="${base + 18}" text-anchor="end">${fmtDate(c.end, { month: 'short', day: 'numeric' })}</text>`;
+  if (D.budget > 0) s += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(c.days - 1)}" y2="${y(D.budget)}" stroke="#8d8d8d" stroke-width="2" stroke-dasharray="5 5"/>
+    <text x="${x(c.days - 1) + 4}" y="${y(D.budget) + 4}">Pace</text>`;
+  const pts = cum.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  s += `<polyline class="draw" pathLength="1" points="${pts}" fill="none" stroke="var(--yellow)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const lx = x(cum.length - 1), ly = y(run);
+  s += `<circle cx="${lx}" cy="${ly}" r="5" fill="var(--yellow)" stroke="var(--surface)" stroke-width="2"/>
+    <text class="vlab" x="${Math.min(lx + 8, W - R + 4)}" y="${ly - 9}">You</text>`;
+  s += `<line id="paceX" x1="0" x2="0" y1="${top}" y2="${base}" stroke="#f5f5f5" stroke-opacity=".5" class="hidden"/><circle id="paceDot" r="4" fill="var(--yellow)" class="hidden"/>`;
+  s += `<rect class="hit" id="paceHit" x="${L}" y="0" width="${W - L - R}" height="${base}"/>`;
+  return { svg: `<div class="chart" id="paceChart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Spending this month compared with an even pace">${s}</svg></div>`,
+    hover(el) {
+      const svg = el.querySelector('svg'), hit = el.querySelector('#paceHit');
+      const show = (ev) => {
+        const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
+        const i = Math.max(0, Math.min(c.days - 1, Math.round((sx - L) / (W - L - R) * (c.days - 1))));
+        const d = addDays(c.start, i), pace = D.budget * (i + 1) / c.days;
+        const line = el.querySelector('#paceX'), dot = el.querySelector('#paceDot');
+        line.setAttribute('x1', x(i)); line.setAttribute('x2', x(i)); line.classList.remove('hidden');
+        const have = i < cum.length;
+        if (have) { dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(cum[i])); dot.classList.remove('hidden'); } else dot.classList.add('hidden');
+        showTip(el, x(i) * r.width / W, (have ? y(cum[i]) : y(pace)) * r.height / H,
+          `<b>${fmtDate(d)}</b><br><span class="sw" style="background:var(--yellow)"></span>You: ${have ? money(cum[i]) : 'not yet'}${D.budget ? `<br><span class="sw" style="background:#8d8d8d"></span>Pace: ${money(Math.round(pace))}` : ''}`);
+      };
+      hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show);
+      hit.addEventListener('pointerleave', () => { hideTip(el); el.querySelector('#paceX').classList.add('hidden'); el.querySelector('#paceDot').classList.add('hidden'); });
+    } };
+}
+
+// Sequential one-hue scale (blue) for the calendar: darker = less, brighter = more.
+const HEAT = ['#0f4a96', '#1b64be', '#338ced', '#84b9f3'];
+function calendar(c, list) {
+  const tk = todayKey(), byDay = {};
+  list.forEach(t => { byDay[t.date] = (byDay[t.date] || 0) + t.amt; });
+  const vals = Object.values(byDay).filter(v => v > 0).sort((a, b) => a - b);
+  const q = (p) => vals.length ? vals[Math.min(vals.length - 1, Math.floor(p * vals.length))] : 0;
+  const cuts = [q(.25), q(.5), q(.75)];
+  const lead = (c.start.getDay() + 6) % 7;
+  let cells = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<div class="h">${d}</div>`).join('') + '<div></div>'.repeat(lead);
+  for (let i = 0; i < c.days; i++) {
+    const d = addDays(c.start, i), k = keyOf(d), v = byDay[k] || 0, fut = k > tk;
+    const lvl = v <= 0 ? -1 : cuts.filter(x => v > x).length;
+    const bg = lvl < 0 ? 'var(--surface-2)' : HEAT[lvl], ink = lvl === 3 ? 'color:var(--ink)' : '';
+    cells += `<button class="${fut ? 'future' : ''} ${k === tk ? 'today' : ''}" style="${fut ? '' : `background:${bg};${ink}`}" data-day="${k}" data-tip="<b>${fmtDate(d)}</b><br>${fut ? 'Still to come' : 'Spent ' + money(v)}">${d.getDate()}</button>`;
+  }
+  return `<div class="cal" id="cal">${cells}</div>
+    <div class="legend"><span>Less</span>${['var(--surface-2)', ...HEAT].map(h => `<i class="sq" style="background:${h}"></i>`).join('')}<span>More</span><span class="spacer"></span><span>Tap a day to see it</span></div>`;
+}
+
+// Tooltips for anything with data-tip (bars, calendar days)
+function showTip(host, x, y, html) {
+  let t = host.querySelector('.tip');
+  if (!t) { t = document.createElement('div'); t.className = 'tip'; host.appendChild(t); }
+  t.innerHTML = html;
+  const w = t.offsetWidth, hw = host.clientWidth;
+  t.style.left = Math.max(w / 2 + 2, Math.min(hw - w / 2 - 2, x)) + 'px';
+  t.style.top = Math.max(t.offsetHeight + 12, y) + 'px';
+}
+function hideTip(host) { const t = host.querySelector('.tip'); if (t) t.remove(); }
+function bindTips() {
+  document.querySelectorAll('[data-chart], #cal').forEach(host => {
+    const at = (el) => {
+      const r = el.getBoundingClientRect(), h = host.getBoundingClientRect(), svg = host.querySelector('svg');
+      // Bars carry their top edge in chart units (data-top) so the tip sits just above the bar
+      const y = el.dataset.top && svg ? svg.getBoundingClientRect().top - h.top + (+el.dataset.top) * svg.getBoundingClientRect().height / svg.viewBox.baseVal.height : r.top - h.top;
+      showTip(host, r.left - h.left + r.width / 2, y, el.dataset.tip);
+    };
+    host.addEventListener('pointerover', (e) => { const el = e.target.closest('[data-tip]'); if (el && e.pointerType === 'mouse') at(el); });
+    host.addEventListener('pointerleave', () => hideTip(host));
+    host.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-tip]'); if (!el) return;
+      const open = host.dataset.open === el.dataset.day;
+      if (open && el.dataset.day) { hist = { q: '', cat: null, date: el.dataset.day }; setTab('history'); return; }
+      host.dataset.open = el.dataset.day; at(el);
+    });
+  });
+}
+// ================= History =================
+function historyHTML() {
+  const q = hist.q.trim().toLowerCase();
+  let list = D.tx.filter(t => (!hist.cat || t.cat === hist.cat) && (!hist.date || t.date === hist.date) && (!q || (t.note || '').toLowerCase().includes(q) || catOf(t.cat).name.toLowerCase().includes(q)));
+  list.sort((a, b) => b.date.localeCompare(a.date) || b.t - a.t);
+  const total = sum(list), shown = list.slice(0, histLimit);
+  const groups = []; shown.forEach(t => { const g = groups[groups.length - 1]; if (g && g.date === t.date) g.items.push(t); else groups.push({ date: t.date, items: [t] }); });
+  const dayTotals = {}; list.forEach(t => { dayTotals[t.date] = (dayTotals[t.date] || 0) + t.amt; });
+  const used = new Set(D.tx.map(t => t.cat));
+  return `${topbar('History', `${list.length} ${list.length === 1 ? 'spend' : 'spends'} · ${money(total)}`)}
+    <input class="search" id="q" type="search" placeholder="Search notes or categories" value="${esc(hist.q)}" autocomplete="off">
+    <div class="filters" id="filters">
+      ${hist.date ? `<button class="on" data-clear-date>📅 ${fmtDate(fromKey(hist.date), { month: 'short', day: 'numeric' })} ✕</button>` : ''}
+      <button class="${!hist.cat ? 'on' : ''}" data-cat="">All</button>
+      ${D.cats.filter(c => used.has(c.id)).map(c => `<button class="${hist.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${c.emoji} ${esc(c.name)}</button>`).join('')}
+    </div>
+    <section class="card dark" style="padding:4px 12px 10px" id="histList">
+      ${groups.length ? groups.map(g => `<div class="dayhead"><span>${g.date === todayKey() ? 'Today' : g.date === keyOf(addDays(new Date(), -1)) ? 'Yesterday' : fmtDate(fromKey(g.date))}</span><span class="num">${money(dayTotals[g.date])}</span></div>${g.items.map(t => txRow(t)).join('')}`).join('')
+        : `<div class="empty"><span class="e">🔍</span>${D.tx.length ? 'Nothing matches.' : 'Your spends will show up here.'}</div>`}
+      ${list.length > histLimit ? `<button class="pill ghost wide" id="more" style="margin-top:10px">Show more</button>` : ''}
+    </section>`;
+}
+let histLimit = 150;
+function bindHistory() {
+  const q = $('q');
+  q.oninput = () => { hist.q = q.value; const pos = q.selectionStart; render(); const n = $('q'); n.focus(); n.setSelectionRange(pos, pos); };
+  $('filters').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if ('clearDate' in b.dataset) hist.date = null; else hist.cat = b.dataset.cat || null; render(); };
+  if ($('more')) $('more').onclick = () => { histLimit += 150; render(); };
+  bindTxList($('histList'));
+}
+
+// ================= Stats =================
+function statsHTML() {
+  const c = cycleAt(statsOff), list = txIn(c), prev = txIn(cycleAt(statsOff - 1));
+  const spent = sum(list), prevSpent = sum(prev);
+  const isCur = statsOff === 0, daysSoFar = isCur ? dayDiff(new Date(), c.start) + 1 : c.days;
+  const avg = Math.round(spent / Math.max(1, daysSoFar));
+  // Compare with the same number of days into last month, so a half-month isn't measured against a full one
+  const prevC = cycleAt(statsOff - 1), prevSame = isCur ? sum(prev.filter(t => dayDiff(fromKey(t.date), prevC.start) < daysSoFar)) : prevSpent;
+  const delta = prevSame > 0 ? Math.round(100 * (spent - prevSame) / prevSame) : null;
+  const biggest = list.slice().sort((a, b) => b.amt - a.amt)[0];
+  const cats = topCats(list, 99), maxCat = cats.length ? cats[0][1] : 1;
+  const pace = paceChart(c, list); statsPace = pace;
+  const label = isCur ? 'This month' : statsOff === -1 ? 'Last month' : fmtDate(c.start, { month: 'long', year: 'numeric' });
+  return `${topbar('Stats', 'Where your money goes')}
+    <div class="cyc"><button class="iconbtn" id="prevC" aria-label="Previous month">${ICON.back}</button>
+      <div class="lbl">${label}<small>${fmtDate(c.start, { month: 'short', day: 'numeric' })} – ${fmtDate(c.end, { month: 'short', day: 'numeric' })}</small></div>
+      <button class="iconbtn" id="nextC" aria-label="Next month" ${isCur ? 'disabled style="opacity:.3"' : ''}>${ICON.fwd}</button></div>
+    <div class="grid2">
+      <section class="card c-yellow stat"><div class="k">Spent</div><div class="v num">${money(spent)}</div><div class="d" style="color:var(--ink);opacity:.75">${D.budget ? `${Math.round(100 * spent / D.budget)}% of ${money(D.budget, { short: true })}` : `${list.length} spends`}</div></section>
+      <section class="card dark stat"><div class="k">Per day</div><div class="v num">${money(avg)}</div><div class="d">${delta == null ? 'No earlier month to compare' : `${delta > 0 ? '▲' : delta < 0 ? '▼' : '='} ${Math.abs(delta)}% vs last month${isCur ? ' so far' : ''}`}</div></section>
+    </div>
+    <section class="card dark"><h3>Pace</h3>
+      <div class="legend"><span><i style="background:var(--yellow)"></i>You (running total)</span>${D.budget ? '<span><i class="dash"></i>Even pace to your budget</span>' : ''}</div>
+      ${list.length ? pace.svg : '<div class="empty">No spends this month.</div>'}</section>
+    <section class="card dark"><h3>By category</h3>
+      ${cats.length ? `<div class="mlist" id="catList">${cats.map(([id, a]) => { const ct = catOf(id); return `<button class="mrow" data-cat="${id}">
+        <span class="nm">${ct.emoji} ${esc(ct.name)}</span><span class="fig">${money(a)}<small>${Math.round(100 * a / spent)}%</small></span>
+        <span class="track"><i class="growx" style="width:${Math.max(1.5, 100 * a / maxCat)}%"></i></span></button>`; }).join('')}</div>` : '<div class="empty">Nothing to show yet.</div>'}
+    </section>
+    <section class="card dark"><h3>Day by day</h3>${calendar(c, list)}</section>
+    ${biggest ? `<section class="card dark" style="padding:8px 12px"><div class="dayhead" style="padding-top:8px"><span>Biggest spend</span></div>${txRow(biggest, true)}</section>` : ''}`;
+}
+let statsPace = null;
+function bindStats() {
+  $('prevC').onclick = () => { statsOff--; render(); };
+  $('nextC').onclick = () => { if (statsOff < 0) { statsOff++; render(); } };
+  if ($('paceChart') && statsPace) statsPace.hover($('paceChart'));
+  if ($('catList')) $('catList').onclick = (e) => { const b = e.target.closest('[data-cat]'); if (!b) return; hist = { q: '', cat: b.dataset.cat, date: null }; setTab('history'); };
+  document.querySelectorAll('.tx[data-tx]').forEach(b => b.onclick = () => openAdd(D.tx.find(t => t.id === b.dataset.tx)));
+}
+
+// ================= Settings =================
+function settingsHTML() {
+  return `${topbar('Settings', 'Budget, categories and backups')}
+    <section class="card dark" style="padding:4px 16px">
+      <button class="setrow" id="sBudget"><span class="t">Monthly budget<small>Everyday spending for one month</small></span><span class="v num">${D.budget ? money(D.budget) : 'None'}</span></button>
+      <button class="setrow" id="sCur"><span class="t">Currency</span><span class="v">${esc(D.cur.trim())}</span></button>
+      <button class="setrow" id="sDay"><span class="t">Month starts on<small>Handy if you're paid on a set day</small></span><span class="v">Day ${D.startDay}</span></button>
+    </section>
+    <div class="sec"><h2>Categories</h2><button id="addCat">+ Add</button></div>
+    <section class="card dark" style="padding:4px 16px" id="catRows">
+      ${D.cats.map(c => `<button class="setrow" data-cat="${c.id}"><span class="tx" style="padding:0;width:auto"><span class="em bg-${c.color}">${c.emoji}</span></span><span class="t">${esc(c.name)}<small>${D.tx.filter(t => t.cat === c.id).length} spends</small></span><span class="v">Edit</span></button>`).join('')}
+    </section>
+    <div class="sec"><h2>Your data</h2></div>
+    <section class="card dark stack">
+      <p class="muted" style="margin:0;font-size:.85rem">Everything stays on this device. Save a backup now and then, and before you reinstall the app or clear your browser.</p>
+      <div class="grid2"><button class="pill white" id="backup">Save backup</button><button class="pill ghost" id="restore">Restore</button></div>
+      <button class="pill ghost" id="csv">Export spreadsheet (CSV)</button>
+      <input type="file" id="restoreFile" accept="application/json,.json" class="hidden">
+      <button class="pill danger" id="wipe">Delete everything</button>
+    </section>
+    <p class="foot-note">Spend version ${APP_VERSION}</p>`;
+}
+function bindSettings() {
+  $('sBudget').onclick = () => openForm('Monthly budget', `<label class="field">Amount for everyday spending (0 for no budget)<input id="fv" inputmode="decimal" value="${D.budget ? (D.budget / 100) : ''}" placeholder="800"></label>`,
+    () => { const v = parseFloat(String($('fv').value).replace(/[^0-9.]/g, '')) || 0; D.budget = Math.round(v * 100); save(); render(); toast(D.budget ? 'Budget updated' : 'Budget turned off'); });
+  $('sCur').onclick = () => openForm('Currency', `<div class="curs" id="fc" style="margin-top:12px">${CURS.map(c => `<button data-c="${esc(c)}" class="${c === D.cur ? 'on' : ''}">${esc(c.trim())}</button>`).join('')}</div>`,
+    () => { const on = $('fc').querySelector('.on'); if (on) D.cur = on.dataset.c; save(); render(); },
+    () => { $('fc').onclick = (e) => { const b = e.target.closest('button'); if (b) $('fc').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }; });
+  $('sDay').onclick = () => openForm('Month starts on', `<label class="field">Day of the month (1–28)<input id="fv" inputmode="numeric" value="${D.startDay}"></label>`,
+    () => { const v = parseInt($('fv').value, 10); if (v >= 1 && v <= 28) { D.startDay = v; save(); render(); } else toast('Pick a day from 1 to 28'); });
+  $('addCat').onclick = () => openCat(null);
+  $('catRows').onclick = (e) => { const b = e.target.closest('[data-cat]'); if (b) openCat(D.cats.find(c => c.id === b.dataset.cat)); };
+  $('backup').onclick = () => {
+    const json = JSON.stringify({ app: 'spend', version: 1, savedAt: new Date().toISOString(), data: D }, null, 1);
+    const name = `spend-backup-${todayKey()}.json`;
+    if (NATIVE && typeof NATIVE.saveBackup === 'function') { NATIVE.saveBackup(json, name); return; }
+    downloadFile(json, name, 'application/json'); toast('Backup saved to Downloads');
+  };
+  $('csv').onclick = () => {
+    const rows = [['Date', 'Amount', 'Category', 'Note']].concat(D.tx.slice().sort((a, b) => a.date.localeCompare(b.date)).map(t => [t.date, (t.amt / 100).toFixed(2), catOf(t.cat).name, t.note || '']));
+    const csv = rows.map(r => r.map(v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v).join(',')).join('\n');
+    const name = `spend-${todayKey()}.csv`;
+    if (NATIVE && typeof NATIVE.saveFile === 'function') { NATIVE.saveFile(csv, name, 'text/csv'); return; }
+    if (NATIVE && typeof NATIVE.saveBackup === 'function') { NATIVE.saveBackup(csv, name); return; }
+    downloadFile(csv, name, 'text/csv'); toast('Spreadsheet saved to Downloads');
+  };
+  $('restore').onclick = () => $('restoreFile').click();
+  $('restoreFile').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text()), d = j.data || j;
+      if (!Array.isArray(d.tx) || !Array.isArray(d.cats)) throw new Error('not a Spend backup');
+      if (!confirm(`Replace what's here with this backup (${d.tx.length} spends)?`)) return;
+      D = { ...d, setup: true }; save(); render(); toast('Backup restored');
+    } catch (err) { toast('That file isn’t a Spend backup'); }
+  };
+  $('wipe').onclick = () => { if (confirm('Delete all your spends and settings? This can’t be undone.') && confirm('Really delete everything?')) { localStorage.removeItem(KEY); localStorage.removeItem('spend-summary'); location.reload(); } };
+}
+function downloadFile(text, name, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+// ================= Sheets =================
+function openSheet(html, onClose) {
+  closeSheet();
+  const scrim = document.createElement('div'); scrim.className = 'scrim'; scrim.id = 'scrim';
+  const sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
+  sh.innerHTML = `<div class="grab"></div>${html}`;
+  scrim.onclick = closeSheet;
+  document.body.append(scrim, sh);
+  sheetClose = onClose || null;
+  return sh;
+}
+let sheetClose = null;
+function closeSheet() { $('scrim')?.remove(); $('sheet')?.remove(); document.removeEventListener('keydown', keyHandler); if (sheetClose) { const f = sheetClose; sheetClose = null; f(); } }
+let keyHandler = null;
+
+function openForm(title, body, onSave, bind) {
+  openSheet(`<h3>${title}</h3>${body}<div class="grid2" style="margin-top:16px"><button class="pill ghost" id="fCancel">Cancel</button><button class="pill white" id="fSave">Save</button></div>`);
+  $('fCancel').onclick = closeSheet;
+  $('fSave').onclick = () => { onSave(); closeSheet(); };
+  if (bind) bind();
+  const inp = $('sheet').querySelector('input'); if (inp) setTimeout(() => inp.focus(), 50);
+}
+
+const CAT_EMOJI = ['🍔', '🍕', '🍣', '🥗', '☕', '🧋', '🍺', '🛒', '🚌', '🚗', '⛽', '🚕', '✈️', '🛍️', '👕', '👟', '💄', '🎮', '🎬', '🎵', '📚', '🏋️', '💊', '🏥', '🧾', '📱', '💡', '🏠', '🐶', '🎁', '💇', '✨'];
+const CAT_COLORS = ['yellow', 'pink', 'blue', 'green', 'coral', 'teal', 'lime'];
+function openCat(cat) {
+  const st = cat ? { ...cat } : { id: null, name: '', emoji: '✨', color: 'pink' };
+  openSheet(`<h3>${cat ? 'Edit category' : 'New category'}</h3>
+    <label class="field">Name<input id="cName" maxlength="20" value="${esc(st.name)}" placeholder="e.g. Snacks"></label>
+    <div class="field">Icon<div class="emojis" id="cEm">${CAT_EMOJI.map(e => `<button class="${e === st.emoji ? 'sel' : ''}">${e}</button>`).join('')}</div></div>
+    <div class="field">Colour<div class="swatches" id="cCol">${CAT_COLORS.map(c => `<button class="bg-${c} ${c === st.color ? 'sel' : ''}" data-c="${c}" aria-label="${c}"></button>`).join('')}</div></div>
+    <div class="grid2" style="margin-top:16px">${cat && cat.id !== 'other' ? '<button class="pill danger" id="cDel">Delete</button>' : '<button class="pill ghost" id="cCancel">Cancel</button>'}<button class="pill white" id="cSave">Save</button></div>`);
+  $('cEm').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st.emoji = b.textContent; $('cEm').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); };
+  $('cCol').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st.color = b.dataset.c; $('cCol').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); };
+  if ($('cCancel')) $('cCancel').onclick = closeSheet;
+  if ($('cDel')) $('cDel').onclick = () => {
+    const n = D.tx.filter(t => t.cat === cat.id).length;
+    if (n && !confirm(`Move its ${n} spends to Other and delete "${cat.name}"?`)) return;
+    if (!D.cats.some(c => c.id === 'other')) D.cats.push({ id: 'other', name: 'Other', emoji: '✨', color: 'yellow' });
+    D.tx.forEach(t => { if (t.cat === cat.id) t.cat = 'other'; });
+    D.cats = D.cats.filter(c => c.id !== cat.id); save(); closeSheet(); render(); toast('Category deleted');
+  };
+  $('cSave').onclick = () => {
+    st.name = $('cName').value.trim();
+    if (!st.name) { $('cName').focus(); toast('Give it a name'); return; }
+    if (cat) Object.assign(D.cats.find(c => c.id === cat.id), { name: st.name, emoji: st.emoji, color: st.color });
+    else D.cats.splice(Math.max(0, D.cats.findIndex(c => c.id === 'other')), 0, { id: uid(), name: st.name, emoji: st.emoji, color: st.color });
+    save(); closeSheet(); render();
+  };
+}
+
+// The add / edit sheet: type an amount, then tap a category to save it.
+function openAdd(edit) {
+  const st = { amt: edit ? String(edit.amt / 100).replace(/\.0+$/, '') : '', cat: edit ? edit.cat : null, date: edit ? edit.date : todayKey(), note: edit ? edit.note || '' : '' };
+  if (edit && dec() === 2 && st.amt.includes('.') && st.amt.split('.')[1].length === 1) st.amt += '0';
+  const sh = openSheet(`
+    <div class="amtrow"><div class="amtbig num" id="aAmt"></div>
+      <label class="datechip" id="aDateL"><span id="aDateT"></span><input type="date" id="aDate" value="${st.date}" max="${keyOf(addDays(new Date(), 365))}" aria-label="Date"></label></div>
+    <input class="note" id="aNote" maxlength="60" placeholder="What was it? (optional)" value="${esc(st.note)}" autocomplete="off">
+    <div class="keys" id="aKeys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', dec() ? '.' : '', '0', 'del'].map(k => k === 'del' ? `<button data-k="del" aria-label="Delete digit">${ICON.del}</button>` : k ? `<button data-k="${k}">${k}</button>` : '<span></span>').join('')}</div>
+    <div class="cats" id="aCats">${D.cats.map(c => `<button class="bg-${c.color} ${st.cat === c.id ? 'sel' : ''}" data-c="${c.id}"><span class="e">${c.emoji}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
+    <div class="hint">${edit ? 'Change anything, then tap a category to save' : 'Tap a category to save'}</div>
+    ${edit ? `<div class="grid2" style="margin-top:12px"><button class="pill danger" id="aDel">Delete</button><button class="pill white" id="aSave">Save</button></div>` : ''}`);
+  const cents = () => Math.round(parseFloat(st.amt || '0') * 100);
+  const paint = () => {
+    const el = $('aAmt'); el.classList.toggle('zero', !st.amt);
+    el.textContent = D.cur + (st.amt ? (st.amt.includes('.') ? Number(st.amt.split('.')[0]).toLocaleString('en-US') + '.' + st.amt.split('.')[1] : Number(st.amt).toLocaleString('en-US')) : '0');
+    const d = fromKey(st.date);
+    $('aDateT').textContent = st.date === todayKey() ? 'Today' : st.date === keyOf(addDays(new Date(), -1)) ? 'Yesterday' : fmtDate(d, { month: 'short', day: 'numeric' });
+  };
+  const press = (k) => {
+    buzz(6);
+    if (k === 'del') st.amt = st.amt.slice(0, -1);
+    else if (k === '.') { if (!st.amt.includes('.')) st.amt = (st.amt || '0') + '.'; }
+    else {
+      const [i, f] = st.amt.split('.');
+      if (f !== undefined && f.length >= 2) return;
+      if (f === undefined && i.length >= 7) return;
+      st.amt = (st.amt === '0' ? '' : st.amt) + k;
+    }
+    paint();
+  };
+  const commit = (cat) => {
+    const c = cents();
+    if (!(c > 0)) { const el = $('aAmt'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); buzz(30); toast('Type how much first'); return; }
+    st.note = $('aNote').value.trim();
+    if (edit) {
+      Object.assign(D.tx.find(t => t.id === edit.id), { amt: c, cat: cat || st.cat, note: st.note, date: st.date });
+      save(); closeSheet(); render(); toast('Saved');
+    } else { closeSheet(); addTx({ amt: c, cat, note: st.note, date: st.date }); }
+  };
+  paint();
+  $('aKeys').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); };
+  $('aCats').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; buzz(12); st.cat = b.dataset.c; commit(b.dataset.c); };
+  $('aDate').onchange = (e) => { if (e.target.value) { st.date = e.target.value; paint(); } };
+  if (edit) {
+    $('aSave').onclick = () => commit(st.cat);
+    $('aDel').onclick = () => { const t = D.tx.find(x => x.id === edit.id); D.tx = D.tx.filter(x => x.id !== edit.id); save(); closeSheet(); render(); toast('Deleted', { label: 'Undo', run: () => { D.tx.push(t); save(); render(); } }); };
+  }
+  keyHandler = (e) => {
+    if (document.activeElement === $('aNote') || document.activeElement === $('aDate')) { if (e.key === 'Escape') closeSheet(); return; }
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === '.' || e.key === ',') { if (dec()) press('.'); }
+    else if (e.key === 'Backspace') press('del');
+    else if (e.key === 'Escape') closeSheet();
+    else if (e.key === 'Enter' && edit) commit(st.cat);
+  };
+  document.addEventListener('keydown', keyHandler);
+  return sh;
+}
+
+function addTx(t) {
+  const tx = { id: uid(), amt: t.amt, cat: t.cat, note: t.note || '', date: t.date, t: Date.now() };
+  D.tx.push(tx); save();
+  if (tab !== 'home' && tab !== 'history') tab = 'home';
+  render();
+  const b = budgetState(), c = catOf(tx.cat);
+  let msg = `${c.emoji} ${money(tx.amt)} logged`;
+  if (tx.date === b.tk && b.hasBudget) msg += b.left >= 0 ? ` · ${money(b.left)} left today` : ` · ${money(-b.left)} over today`;
+  toast(msg, { label: 'Undo', run: () => { D.tx = D.tx.filter(x => x.id !== tx.id); save(); render(); } });
+  const hero = $('hero'); if (hero && !RM()) { hero.classList.remove('pop'); void hero.offsetWidth; hero.classList.add('pop'); }
+}
+
+// ================= Start =================
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}));
+  // Reload only when a newer version takes over, not when offline support installs on the first visit
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded && !$('sheet') && D.setup) { reloaded = true; location.reload(); } });
+}
+// Re-check the day when you come back to the app (the budget moves on at midnight)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D.setup) { if (!$('sheet')) render(); pushSummary(); } });
+{
+  const h = location.hash.slice(1);
+  if (TABS.includes(h)) tab = h;
+  render(true);
+  if (h === 'add' && D.setup) { history.replaceState(null, '', '#home'); openAdd(); }
+  pushSummary();
+}
+window.__sp = { get D() { return D; }, budgetState, cycleOf, cycleAt, render, money };
+</script>
+</body>
+</html>

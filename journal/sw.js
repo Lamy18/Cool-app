@@ -1,5 +1,5 @@
 // Dayflow service worker: keeps the app on the phone so it opens instantly and works offline.
-const VERSION = 'dayflow-v7';
+const VERSION = 'dayflow-v8';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   './pet/poster.png', './pet/idle.webm', './pet/laugh.webm', './pet/angry.webm', './pet/sleepy.webm', './pet/wave.webm'];
 
@@ -8,7 +8,7 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('dayflow-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (e) => {

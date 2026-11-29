@@ -326,6 +326,30 @@
   @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 16px) scale(.9); } }
 
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  /* Verse of the day */
+  .verse { background: var(--surface); border: 1px solid var(--line); padding: 18px 18px 14px; }
+  .verse::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 80% at 100% 0%, rgba(232,242,76,.16), transparent 55%); }
+  .verse .v-top { display: flex; align-items: center; gap: 8px; position: relative; }
+  .verse .v-lbl { display: inline-flex; align-items: center; gap: 7px; font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--yellow); }
+  .verse .v-lbl svg { width: 16px; height: 16px; }
+  .verse .v-mini { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid #3a3a3a; font-size: .72rem; font-weight: 800; color: #cfcfcf; }
+  .verse .v-mini.on { background: #fff; color: var(--ink); border-color: #fff; }
+  .verse .v-q { position: absolute; right: 14px; top: 46px; font-family: var(--display); font-size: 5.5rem; line-height: 1; color: rgba(232,242,76,.12); pointer-events: none; }
+  .verse .v-text { position: relative; margin: 14px 0 0; font-size: 1.08rem; font-weight: 600; line-height: 1.55; letter-spacing: -.005em; text-wrap: pretty; overflow-wrap: anywhere; }
+  .verse .v-text.anim { animation: verseIn .7s cubic-bezier(.2,.9,.3,1) both; }
+  @keyframes verseIn { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } }
+  .verse .v-foot { position: relative; display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+  .verse .v-ref { font-family: var(--display); font-weight: 600; font-size: .86rem; letter-spacing: -.01em; padding: 6px 12px; border-radius: 999px; background: var(--yellow); color: var(--ink); white-space: nowrap; }
+  .verse .v-act { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 1px solid #3a3a3a; color: #e8e8e8; flex: none; }
+  .verse .v-act svg { width: 18px; height: 18px; }
+  .verse .v-act.saved { color: var(--pink); border-color: var(--pink); }
+  .verse .v-act.saved svg { fill: currentColor; }
+  .verse .v-act:active { transform: scale(.9); }
+  .verse .v-skel { height: 14px; border-radius: 8px; background: #222; margin-top: 10px; }
+  .saved-verse { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .saved-verse:last-child { border-bottom: 0; }
+  .saved-verse p { margin: 6px 0 0; line-height: 1.5; font-weight: 600; }
+  .saved-verse .row b { font-family: var(--display); font-weight: 600; font-size: .9rem; }
 </style>
 </head>
 <body>
@@ -354,7 +378,7 @@ const store = {
   setFlag(k, v) { try { localStorage.setItem('dayflow:' + k, v ? '1' : '0'); } catch { /* ignore */ } },
 };
 
-const APP_VERSION = '8';
+const APP_VERSION = '9';
 // ================= Install / offline =================
 let installEvt = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -513,6 +537,81 @@ function putEntry(k, e) {
   if (empty) delete D.journal[k]; else D.journal[k] = e;
   save();
 }
+// ================= Verse of the day =================
+// 472 well-known verses (World English Bible and King James Version, both public domain) in verses.json.
+// Everyone sees the same verse on the same day; the list goes round once every 472 days.
+let VERSES = null, versesReq = null;
+function loadVerses() {
+  versesReq ||= fetch('verses.json').then(r => r.ok ? r.json() : Promise.reject()).then(v => { VERSES = v; fillVerse(true); return v; }).catch(() => { versesReq = null; fillVerse(false); });
+  return versesReq;
+}
+const dayNumber = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const todaysVerse = () => VERSES ? VERSES[dayNumber() % VERSES.length] : null;
+const verseCfg = () => (D.verse ||= { on: true, tr: 'web', saved: [] });
+const verseText = (v) => v[verseCfg().tr] || v.web;
+const trName = () => verseCfg().tr === 'kjv' ? 'KJV' : 'WEB';
+const VICON = {
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9.2C1.6 7.2 4 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7.2 21 10.8 19 15.6 12 20 12 20z"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>',
+};
+function verseCardHTML() {
+  if (!verseCfg().on) return '';
+  return `<section class="card verse" id="verseCard" aria-live="polite">${verseInner(false)}</section>`;
+}
+function verseInner(anim) {
+  const v = todaysVerse(), cfg = verseCfg();
+  const top = `<div class="v-top"><span class="v-lbl">${VICON.sun}Verse of the day</span><span class="spacer"></span>
+    ${cfg.saved.length ? `<button class="v-mini" id="vSaved">♥ ${cfg.saved.length}</button>` : ''}
+    <button class="v-mini" id="vTr" aria-label="Switch translation (now ${trName()})">${trName()}</button></div>`;
+  if (!v) return top + (versesReq ? '<div class="v-skel" style="width:92%"></div><div class="v-skel" style="width:70%"></div><div class="v-skel" style="width:40%;margin-bottom:6px"></div>'
+    : `<p class="v-text" style="color:var(--muted);font-weight:500">Couldn’t load today’s verse. Check your connection and it will appear here.</p>`);
+  const saved = cfg.saved.includes(v.ref);
+  return `${top}<span class="v-q" aria-hidden="true">”</span>
+    <p class="v-text ${anim ? 'anim' : ''}">${esc(verseText(v))}</p>
+    <div class="v-foot"><span class="v-ref">${esc(v.ref)}</span><span class="spacer"></span>
+      <button class="v-act ${saved ? 'saved' : ''}" id="vSave" aria-label="${saved ? 'Remove from saved verses' : 'Save verse'}" aria-pressed="${saved}">${VICON.heart}</button>
+      <button class="v-act" id="vJournal" aria-label="Add to today's journal">${VICON.pen}</button>
+      <button class="v-act" id="vShare" aria-label="Share verse">${VICON.share}</button></div>`;
+}
+function fillVerse(anim) {
+  const card = $('verseCard'); if (!card) return;
+  card.innerHTML = verseInner(anim && !RM()); bindVerse();
+}
+function bindVerse() {
+  const cfg = verseCfg(), v = todaysVerse();
+  if (!VERSES && !versesReq) loadVerses();
+  if ($('vTr')) $('vTr').onclick = () => { cfg.tr = cfg.tr === 'kjv' ? 'web' : 'kjv'; save(); fillVerse(true); toast(cfg.tr === 'kjv' ? 'King James Version' : 'World English Bible'); };
+  if ($('vSaved')) $('vSaved').onclick = openSavedVerses;
+  if (!v) return;
+  $('vSave').onclick = () => {
+    const i = cfg.saved.indexOf(v.ref);
+    if (i >= 0) cfg.saved.splice(i, 1); else cfg.saved.unshift(v.ref);
+    save(); fillVerse(false);
+    if (i < 0) { toast('Verse saved ♥'); if (typeof fx !== 'undefined' && fx.hearts) { const r = $('vSave').getBoundingClientRect(); try { fx.hearts(r.left + r.width / 2, r.top + r.height / 2); } catch (e) {} } }
+  };
+  $('vJournal').onclick = () => {
+    const k = todayKey(), e = entry(k), line = `“${verseText(v)}” — ${v.ref} (${trName()})`;
+    if (e.notes.includes(v.ref)) { toast('Already in today’s journal'); return; }
+    e.notes = e.notes.trim() ? e.notes.trimEnd() + '\n\n' + line : line;
+    putEntry(k, e); toast('Added to today’s journal ✍️');
+  };
+  $('vShare').onclick = async () => {
+    const text = `“${verseText(v)}” — ${v.ref} (${trName()})`;
+    try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { return; }
+    try { await navigator.clipboard.writeText(text); toast('Verse copied'); } catch (e) { toast('Couldn’t share from here'); }
+  };
+}
+function openSavedVerses() {
+  const cfg = verseCfg(), byRef = Object.fromEntries((VERSES || []).map(v => [v.ref, v]));
+  const list = cfg.saved.filter(r => byRef[r]);
+  openSheet(`<h2>Saved verses</h2>
+    ${list.length ? list.map(r => `<div class="saved-verse"><div class="row"><b>${esc(r)}</b><span class="spacer"></span><button class="v-mini" data-unsave="${esc(r)}" style="height:28px;padding:0 10px;border-radius:999px;border:1px solid #3a3a3a;font-size:.72rem;font-weight:800">Remove</button></div><p>${esc(verseText(byRef[r]))}</p></div>`).join('')
+      : '<p style="margin:0;color:var(--muted)">Tap the heart on a verse to keep it here.</p>'}`);
+  document.querySelectorAll('[data-unsave]').forEach(b => b.onclick = () => { cfg.saved = cfg.saved.filter(x => x !== b.dataset.unsave); save(); openSavedVerses(); fillVerse(false); });
+}
+
 const journalStreak = () => { let n = 0, d = new Date(); if (!D.journal[keyOf(d)]) d = addDays(d, -1); while (D.journal[keyOf(d)]) { n++; d = addDays(d, -1); } return n; };
 
 // ================= State / routing =================
@@ -704,6 +803,7 @@ function homeHTML() {
       <div class="bar"><div style="width:${p.pct * 100}%"></div></div>
     </div>
     ${petWidgetHTML()}
+    ${verseCardHTML()}
 
     ${next ? `
     <button class="card c-yellow hero" id="heroCd" style="text-align:left;width:100%">
@@ -793,6 +893,7 @@ function installCardHTML() {
 function bindHome() {
   $('profileBtn').onclick = openSettings;
   $('petWidget').onclick = () => setTab('pet');
+  if ($('verseCard')) { if (VERSES) bindVerse(); else loadVerses(); }
   mountMimic(document.querySelector('#petWidget .mimic'), petState().mood, false);
   if ($('installBtn')) $('installBtn').onclick = async () => { const e = installEvt; installEvt = null; e.prompt(); const r = await e.userChoice; if (r.outcome === 'accepted') toast('Installing Dayflow…'); render(); };
   if ($('installHide')) $('installHide').onclick = () => { store.setFlag('installHidden', true); render(); };
@@ -1370,6 +1471,9 @@ function openSettings() {
     <label class="field"><span>Your name</span><input id="sName" maxlength="24" value="${esc(D.name)}"></label>
     <button class="wide-btn" id="sSave">Save name ${ICON.arrow}</button>
     ${installEvt ? '<button class="wide-btn ghost" id="sInstall">Install app on this device</button>' : ''}
+    <div class="field"><span>Verse of the day</span>
+      <div class="btn-row"><button class="wide-btn ${verseCfg().on ? '' : 'ghost'}" id="sVerseOn">${verseCfg().on ? 'Showing on Home' : 'Show on Home'}</button><button class="wide-btn ghost" id="sVerseTr">${trName() === 'WEB' ? 'World English' : 'King James'}</button></div>
+    </div>
     <div class="field"><span>Backup</span>
       <div class="btn-row"><button class="wide-btn ghost" id="sExport">Download backup</button><button class="wide-btn ghost" id="sImport">Restore backup</button></div>
       <input type="file" id="sFile" accept="application/json,.json" class="hidden">
@@ -1388,6 +1492,8 @@ function openSettings() {
     toast('Backup downloaded');
   };
   $('sImport').onclick = () => $('sFile').click();
+  $('sVerseOn').onclick = () => { verseCfg().on = !verseCfg().on; save(); openSettings(); render(); };
+  $('sVerseTr').onclick = () => { const c = verseCfg(); c.tr = c.tr === 'kjv' ? 'web' : 'kjv'; save(); openSettings(); render(); };
   if ($('sInstall')) $('sInstall').onclick = async () => { const e = installEvt; installEvt = null; closeSheet(); e.prompt(); await e.userChoice; render(); };
   $('sFile').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;

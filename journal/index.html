@@ -326,6 +326,41 @@
   @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 16px) scale(.9); } }
 
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  /* Year goal: pinned at the top of Home */
+  .goal { padding: 18px 18px 16px; }
+  .goal .g-top { display: flex; align-items: center; gap: 8px; }
+  .goal .g-lbl { font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .goal .g-btn { height: 30px; padding: 0 12px; border-radius: 999px; border: 1.5px solid rgba(11,11,11,.35); font-size: .76rem; font-weight: 800; }
+  .goal .g-text { margin: 10px 0 0; font-family: var(--display); font-weight: 700; font-size: clamp(1.35rem, 6.4vw, 1.7rem); line-height: 1.12; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
+  .goal .g-why { margin: 8px 0 0; font-weight: 600; font-size: .88rem; opacity: .8; overflow-wrap: anywhere; }
+  .goal .g-bars { display: grid; gap: 8px; margin-top: 16px; }
+  .goal .g-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: .76rem; font-weight: 800; }
+  .goal .g-bar { height: 10px; border-radius: 999px; background: rgba(11,11,11,.18); overflow: hidden; }
+  .goal .g-bar i { display: block; height: 100%; border-radius: 999px; background: var(--ink); transition: width .6s cubic-bezier(.3,1.2,.5,1); animation: gbar .9s cubic-bezier(.3,1.1,.5,1) both; }
+  .goal .g-bar.year i { background: repeating-linear-gradient(-45deg, var(--ink) 0 5px, rgba(11,11,11,.55) 5px 10px); }
+  @keyframes gbar { from { width: 0 !important; } }
+  .goal .g-pace { margin: 10px 0 0; font-size: .8rem; font-weight: 700; }
+  .goal .g-steps { margin-top: 12px; display: grid; gap: 7px; }
+  .goal .g-steps .mini-item { font-size: .86rem; }
+  .goal .g-foot { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .goal .g-foot .pill { padding: 9px 14px; font-size: .82rem; }
+  .goal .g-foot .pill.dark { background: var(--ink); color: #fff; }
+  .goal .g-foot .pill.line { border: 1.5px solid rgba(11,11,11,.35); }
+  .goal-empty { border: 1.5px dashed #3a3a3a; }
+  .goal-empty h3 { font-size: 1.15rem !important; line-height: 1.2; }
+  .goal-empty .ask { display: flex; gap: 8px; margin-top: 12px; }
+  .goal-empty .ask input { flex: 1; min-width: 0; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); padding: 12px 16px; outline: none; color: var(--text); font: inherit; }
+  .yr-chips { display: flex; gap: 8px; }
+  .yr-chips button { flex: 1; padding: 11px; border-radius: 999px; border: 1.5px solid #3a3a3a; font-weight: 800; }
+  .yr-chips button.on { background: #fff; color: var(--ink); border-color: #fff; }
+  .step-ed { display: flex; gap: 8px; align-items: center; }
+  .step-ed input { flex: 1; min-width: 0; }
+  .step-ed button { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid #3a3a3a; flex: none; font-weight: 800; }
+  .past-goal { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; gap: 4px; }
+  .past-goal:last-child { border-bottom: 0; }
+  .past-goal b { font-family: var(--display); font-weight: 600; font-size: 1rem; overflow-wrap: anywhere; }
+  .past-goal small { color: var(--muted); font-weight: 700; font-size: .78rem; }
+
   /* Verse of the day */
   .verse { background: var(--surface); border: 1px solid var(--line); padding: 18px 18px 14px; }
   .verse::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 80% at 100% 0%, rgba(232,242,76,.16), transparent 55%); }
@@ -378,7 +413,7 @@ const store = {
   setFlag(k, v) { try { localStorage.setItem('dayflow:' + k, v ? '1' : '0'); } catch { /* ignore */ } },
 };
 
-const APP_VERSION = '9';
+const APP_VERSION = '10';
 // ================= Install / offline =================
 let installEvt = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -537,6 +572,137 @@ function putEntry(k, e) {
   if (empty) delete D.journal[k]; else D.journal[k] = e;
   save();
 }
+// ================= Year goal =================
+// One big goal for the year, pinned to the top of Home until it's done or the year ends.
+const goals = () => (D.goals ||= { current: null, past: [] });
+const thisYear = () => new Date().getFullYear();
+function yearInfo(y) {
+  const now = new Date(), s = new Date(y, 0, 1), e = new Date(y + 1, 0, 1);
+  return { gone: Math.min(1, Math.max(0, (now - s) / (e - s))), daysLeft: Math.max(0, Math.ceil((e - now) / 864e5)), daysToStart: Math.max(0, Math.ceil((s - now) / 864e5)) };
+}
+function goalCardHTML() {
+  const G = goals(), g = G.current, y = thisYear();
+  if (!g) {
+    const late = new Date().getMonth() >= 10;   // in Nov/Dec, offer next year too
+    return `<section class="card dark goal-empty" id="goalCard">
+      <div class="row"><h3>🎯 What do you want to accomplish by the end of ${y}?</h3></div>
+      <div class="meta" style="opacity:.7;margin-top:6px">One big goal. It stays pinned here all year so you never lose sight of it.${late ? ` Or plan for ${y + 1}.` : ''}</div>
+      <div class="ask"><input id="gQuick" maxlength="120" placeholder="e.g. Run a half marathon" autocomplete="off"><button class="pill white" id="gQuickGo">Set</button></div>
+      ${G.past.length ? `<button class="link-btn" id="gPast" style="margin-top:10px;color:var(--muted);font-weight:700;font-size:.82rem">Past goals (${G.past.length}) →</button>` : ''}
+    </section>`;
+  }
+  const yi = yearInfo(g.year), steps = g.steps || [], done = steps.filter(x => x.done).length;
+  const pct = steps.length ? done / steps.length : 0;
+  if (g.achievedAt) {
+    return `<section class="card c-green goal" id="goalCard">
+      <div class="g-top"><span class="g-lbl">🏆 ${g.year} goal · achieved</span></div>
+      <h2 class="g-text">${esc(g.text)}</h2>
+      <p class="g-why">You did it on ${fmtDate(new Date(g.achievedAt), { month: 'long', day: 'numeric' })}. Proud of you.</p>
+      <div class="g-foot"><button class="pill dark" id="gNext">Set my next goal</button>${G.past.length ? '<button class="pill line" id="gPast">Past goals</button>' : ''}</div>
+    </section>`;
+  }
+  if (g.year < y) {
+    return `<section class="card c-coral goal" id="goalCard">
+      <div class="g-top"><span class="g-lbl">⏰ ${g.year} is over</span></div>
+      <h2 class="g-text">${esc(g.text)}</h2>
+      <p class="g-why">Did you accomplish it?</p>
+      <div class="g-foot"><button class="pill dark" id="gYes">Yes, I did! 🎉</button><button class="pill line" id="gNo">Not this time</button></div>
+    </section>`;
+  }
+  const future = g.year > y;
+  let pace = '';
+  if (!future && steps.length) {
+    if (done === steps.length) pace = 'Every step is done. Tap “I did it” when it’s official!';
+    else if (pct >= yi.gone) pace = `You’re ahead of the calendar 💪 ${steps.length - done} ${steps.length - done === 1 ? 'step' : 'steps'} to go.`;
+    else pace = `Time to push: ${steps.length - done} ${steps.length - done === 1 ? 'step' : 'steps'} left and ${yi.daysLeft} ${yi.daysLeft === 1 ? 'day' : 'days'} to do ${steps.length - done === 1 ? 'it' : 'them'}.`;
+  }
+  return `<section class="card c-coral goal" id="goalCard">
+    <div class="g-top"><span class="g-lbl">🎯 By the end of ${g.year}</span><span class="spacer"></span><button class="g-btn" id="gEdit">Edit</button></div>
+    <h2 class="g-text">${esc(g.text)}</h2>
+    ${g.why ? `<p class="g-why">Why: ${esc(g.why)}</p>` : ''}
+    <div class="g-bars">
+      ${future ? `<div class="g-row"><span>Starts</span><span style="font-weight:700">January 1, ${g.year}</span><b class="num">in ${yi.daysToStart} ${yi.daysToStart === 1 ? 'day' : 'days'}</b></div>`
+        : `<div class="g-row"><span>Year</span><div class="g-bar year" role="img" aria-label="${Math.round(yi.gone * 100)}% of ${g.year} has passed"><i style="width:${yi.gone * 100}%"></i></div><b class="num">${yi.daysLeft} ${yi.daysLeft === 1 ? 'day' : 'days'} left</b></div>`}
+      ${steps.length ? `<div class="g-row"><span>Goal</span><div class="g-bar" role="img" aria-label="${done} of ${steps.length} steps done"><i style="width:${pct * 100}%"></i></div><b class="num">${done}/${steps.length} steps</b></div>` : ''}
+    </div>
+    ${pace ? `<p class="g-pace">${pace}</p>` : ''}
+    ${steps.length ? `<div class="g-steps" id="gSteps">${steps.map(st => `<button class="mini-item ${st.done ? 'done' : ''}" data-step="${st.id}"><span class="dot">${st.done ? '✓' : ''}</span><span>${esc(st.text)}</span></button>`).join('')}</div>` : ''}
+    <div class="g-foot">${steps.length ? '' : '<button class="pill line" id="gAddSteps">+ Break it into steps</button>'}${future ? '' : '<button class="pill dark" id="gDone">I did it 🎉</button>'}</div>
+  </section>`;
+}
+function refreshGoal() {
+  const c = $('goalCard'); if (!c) return;
+  c.outerHTML = goalCardHTML(); bindGoal();
+}
+function archiveGoal(achieved) {
+  const G = goals(), g = G.current; if (!g) return;
+  G.past.unshift({ ...g, achieved, closedAt: Date.now() });
+  G.current = null; save();
+}
+function bindGoal() {
+  const G = goals(), g = G.current;
+  if ($('gQuickGo')) {
+    const go = () => { const t = $('gQuick').value.trim(); if (!t) { $('gQuick').focus(); toast('Type your goal first'); return; } openGoalEditor({ text: t }); };
+    $('gQuickGo').onclick = go; $('gQuick').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  }
+  if ($('gPast')) $('gPast').onclick = openPastGoals;
+  if ($('gEdit')) $('gEdit').onclick = () => openGoalEditor(g);
+  if ($('gAddSteps')) $('gAddSteps').onclick = () => openGoalEditor(g, true);
+  if ($('gNext')) $('gNext').onclick = () => { archiveGoal(true); refreshGoal(); };
+  if ($('gYes')) $('gYes').onclick = () => { archiveGoal(true); fx.confetti(); toast(`You did it in ${g.year}! 🏆`); refreshGoal(); };
+  if ($('gNo')) $('gNo').onclick = () => { archiveGoal(false); toast('A new year, a fresh start'); refreshGoal(); };
+  if ($('gDone')) $('gDone').onclick = () => confirmSheet('You did it?', `Mark “${g.text}” as accomplished. It moves to your past goals.`, 'Yes! 🎉', () => {
+    g.achievedAt = Date.now(); save(); refreshGoal(); fx.confetti(); toast('Goal achieved! 🏆');
+  });
+  if ($('gSteps')) $('gSteps').onclick = (e) => {
+    const b = e.target.closest('[data-step]'); if (!b) return;
+    const st = g.steps.find(x => x.id === b.dataset.step); st.done = !st.done; save();
+    try { navigator.vibrate && navigator.vibrate(10); } catch (err) {}
+    refreshGoal();
+    if (g.steps.every(x => x.done)) { fx.confetti(); toast('Every step done! 🎉'); }
+  };
+}
+function openGoalEditor(g, focusSteps) {
+  const y = thisYear(), st = { text: g?.text || '', why: g?.why || '', year: g?.year || y, steps: (g?.steps || []).map(x => ({ ...x })) };
+  const isNew = !goals().current;
+  const draw = () => {
+    openSheet(`<h2>${isNew ? 'Your year goal' : 'Edit your goal'}</h2>
+      <div class="field"><span>By the end of</span><div class="yr-chips" id="gYears">${[y, y + 1].map(v => `<button data-y="${v}" class="${st.year === v ? 'on' : ''}">${v}</button>`).join('')}</div></div>
+      <label class="field"><span>I want to…</span><textarea id="gText" maxlength="120" style="min-height:80px" placeholder="Run a half marathon">${esc(st.text)}</textarea></label>
+      <label class="field"><span>Why it matters (optional)</span><input id="gWhy" maxlength="120" placeholder="To prove to myself I can" value="${esc(st.why)}"></label>
+      <div class="field"><span>Steps (optional)</span>
+        <div style="display:grid;gap:8px" id="gStepList">${st.steps.map((x, i) => `<div class="step-ed"><input data-i="${i}" maxlength="80" value="${esc(x.text)}"><button data-del="${i}" aria-label="Remove step">✕</button></div>`).join('')}
+          <div class="step-ed"><input id="gNewStep" maxlength="80" placeholder="${st.steps.length ? 'Add another step' : 'e.g. Run 10 km without stopping'}"><button id="gAddStep" aria-label="Add step">+</button></div></div>
+      </div>
+      <div class="btn-row">${isNew ? '<button class="wide-btn ghost" id="gCancel">Cancel</button>' : '<button class="wide-btn ghost danger" id="gDelete">Remove goal</button>'}<button class="wide-btn" id="gSave">Save goal</button></div>`);
+    const sync = () => { st.text = $('gText').value; st.why = $('gWhy').value; document.querySelectorAll('#gStepList input[data-i]').forEach(inp => { st.steps[+inp.dataset.i].text = inp.value; }); };
+    $('gYears').onclick = (e) => { const b = e.target.closest('[data-y]'); if (!b) return; sync(); st.year = +b.dataset.y; draw(); };
+    const addStep = () => { sync(); const t = $('gNewStep').value.trim(); if (!t) return; st.steps.push({ id: Math.random().toString(36).slice(2, 9), text: t, done: false }); draw(); $('gNewStep').focus(); };
+    $('gAddStep').onclick = addStep; $('gNewStep').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addStep(); } };
+    document.querySelectorAll('#gStepList [data-del]').forEach(b => b.onclick = () => { sync(); st.steps.splice(+b.dataset.del, 1); draw(); });
+    if ($('gCancel')) $('gCancel').onclick = closeSheet;
+    if ($('gDelete')) $('gDelete').onclick = () => confirmSheet('Remove this goal?', 'It won’t be saved to your past goals.', 'Remove', () => { goals().current = null; save(); refreshGoal(); });
+    $('gSave').onclick = () => {
+      sync();
+      const text = st.text.trim().replace(/\s+/g, ' ');
+      if (!text) { $('gText').focus(); toast('Write your goal first'); return; }
+      const pending = $('gNewStep').value.trim();
+      if (pending) st.steps.push({ id: Math.random().toString(36).slice(2, 9), text: pending, done: false });
+      const steps = st.steps.map(x => ({ ...x, text: x.text.trim() })).filter(x => x.text);
+      const G = goals();
+      G.current = { ...(G.current || { created: Date.now() }), text, why: st.why.trim(), year: st.year, steps };
+      save(); closeSheet(); refreshGoal();
+      if (isNew) { fx.confetti(); toast(`Goal set for ${st.year} 🎯`); }
+    };
+  };
+  draw();
+  setTimeout(() => { const el = focusSteps ? $('gNewStep') : (st.text ? null : $('gText')); if (el) el.focus(); }, 80);
+}
+function openPastGoals() {
+  const P = goals().past;
+  openSheet(`<h2>Past goals</h2>${P.length ? P.map(g => `<div class="past-goal"><small>${g.year} · ${g.achieved ? '🏆 Achieved' : '⏳ Not reached'}</small><b>${esc(g.text)}</b>${g.steps && g.steps.length ? `<small>${g.steps.filter(x => x.done).length}/${g.steps.length} steps done</small>` : ''}</div>`).join('') : '<p style="margin:0;color:var(--muted)">Nothing here yet.</p>'}`);
+}
+
 // ================= Verse of the day =================
 // 472 well-known verses (World English Bible and King James Version, both public domain) in verses.json.
 // Everyone sees the same verse on the same day; the list goes round once every 472 days.
@@ -798,6 +964,7 @@ function homeHTML() {
       <div style="flex:1;min-width:0"><h1>${hello}, ${esc(D.name)}</h1><div class="sub">${fmtDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</div></div>
       <button class="avatar" id="profileBtn" aria-label="Settings">${esc(D.name[0].toUpperCase())}</button>
     </div>
+    ${goalCardHTML()}
     <div>
       <div class="prog-row"><span class="sub" style="margin:0">Today's progress · ${p.done}/${p.total || 0} done</span><b class="num">${Math.round(p.pct * 100)}%</b></div>
       <div class="bar"><div style="width:${p.pct * 100}%"></div></div>
@@ -894,6 +1061,7 @@ function bindHome() {
   $('profileBtn').onclick = openSettings;
   $('petWidget').onclick = () => setTab('pet');
   if ($('verseCard')) { if (VERSES) bindVerse(); else loadVerses(); }
+  bindGoal();
   mountMimic(document.querySelector('#petWidget .mimic'), petState().mood, false);
   if ($('installBtn')) $('installBtn').onclick = async () => { const e = installEvt; installEvt = null; e.prompt(); const r = await e.userChoice; if (r.outcome === 'accepted') toast('Installing Dayflow…'); render(); };
   if ($('installHide')) $('installHide').onclick = () => { store.setFlag('installHidden', true); render(); };

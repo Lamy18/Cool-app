@@ -25,9 +25,27 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Load the permanent signing key
+        env:
+          KEY_B64: ${{ secrets.DAYFLOW_KEYSTORE }}
+        run: |
+          if [ -n "$KEY_B64" ]; then
+            echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/dayflow.p12"
+            echo "DAYFLOW_KEYSTORE_FILE=$RUNNER_TEMP/dayflow.p12" >> "$GITHUB_ENV"
+            echo "NOTE=Signed with the permanent key: install it over your current Dayflow app to update." >> "$GITHUB_ENV"
+          else
+            echo "::warning::DAYFLOW_KEYSTORE secret not set; using a random key (updates need uninstall + reinstall)."
+            echo "NOTE=Signed with a temporary key: uninstall the old app first (download a backup before you do)." >> "$GITHUB_ENV"
+          fi
+
       - name: Build APK
         working-directory: android
         run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Check the APK signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | head -3
 
       - name: Rename APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Dayflow.apk
@@ -46,5 +64,5 @@ jobs:
           gh release create "$TAG" Dayflow.apk \
             --target "${{ github.sha }}" \
             --title "Dayflow Android app" \
-            --notes "Install Dayflow.apk on your Android phone to get the Dayflow home-screen widgets. Built from ${{ github.sha }}." \
+            --notes "Install Dayflow.apk on your Android phone to get the Dayflow home-screen widgets. $NOTE Version 1.2.${{ github.run_number }}, built from ${{ github.sha }}." \
             --prerelease

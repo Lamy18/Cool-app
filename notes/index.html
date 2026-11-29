@@ -267,7 +267,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = '1';
+const APP_VERSION = '2';
 
 // ================= Storage =================
 const KEY = 'blueprint-notes-v1';
@@ -294,7 +294,8 @@ const noteText = (n) => n.blocks.filter(b => b.type === 'text').map(b => b.text)
 const sketchesOf = (n) => n.blocks.filter(b => b.type === 'sketch');
 const words = (s) => (s.match(/\S+/g) || []).length;
 const sheetNo = (n) => 'SHEET ' + pad(n.no);
-const NATIVE = window.DayflowAndroid || null;
+// Inside the Blueprint Android app (or the Dayflow app) the page can save files and share through Android
+const NATIVE = window.BlueprintAndroid || window.DayflowAndroid || null;
 
 const ICON = {
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M12 4v16M4 12h16"/></svg>',
@@ -340,17 +341,24 @@ function toast(msg, action) {
 }
 function applyPaper() {
   document.documentElement.dataset.paper = D.paper;
-  $('themeColor').content = { blue: '#1f4fc4', night: '#0c2257', white: '#eef2fa' }[D.paper];
+  const c = { blue: '#1f4fc4', night: '#0c2257', white: '#eef2fa' }[D.paper];
+  $('themeColor').content = c;
+  try { if (NATIVE && typeof NATIVE.setThemeColor === 'function') NATIVE.setThemeColor(c); } catch (e) {}
 }
 
 // ================= Routing =================
 let navPushed = false, view = 'index', cur = null, mode = 'draft', filter = 'all', query = '', lastFocus = null;
 function route() {
+  if (location.hash === '#new') {
+    // "New sheet" shortcut: works from the index or from inside another sheet
+    history.replaceState(null, '', location.pathname);
+    if (view === 'edit') closeNote(true);
+    newNote(); return;
+  }
   const m = location.hash.match(/^#sheet-(\w+)/);
   const n = m && D.notes.find(x => x.id === m[1]);
   if (n) { if (cur !== n || view !== 'edit') openNote(n, true); }
   else if (view !== 'index') closeNote(true);
-  else if (location.hash === '#new') { history.replaceState(null, '', '#'); newNote(); }
 }
 addEventListener('hashchange', route);
 
@@ -801,6 +809,7 @@ function openNoteMenu() {
     <button class="mi danger" id="mDel">${ICON.trash}Delete sheet</button>`);
   $('mShare').onclick = async () => {
     closeDlg(); const text = toMarkdown(n);
+    if (NATIVE && typeof NATIVE.share === 'function') { NATIVE.share(n.title || 'Blueprint note', text); return; }
     try { if (navigator.share) { await navigator.share({ title: n.title || 'Blueprint note', text }); return; } } catch (e) { return; }
     try { await navigator.clipboard.writeText(text); toast('Copied to clipboard'); } catch (e) { toast('Sharing is not available here'); }
   };

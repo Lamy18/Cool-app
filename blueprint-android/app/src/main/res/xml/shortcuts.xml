@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="new_sheet"
+        android:shortcutLongLabel="@string/new_sheet_long"
+        android:shortcutShortLabel="@string/new_sheet">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="app.blueprint.notes.MainActivity"
+            android:targetPackage="app.blueprint.notes">
+            <extra android:name="action" android:value="new" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Blueprint</string>
+    <string name="new_sheet">New sheet</string>
+    <string name="new_sheet_long">Start a new sheet</string>
+</resources>

@@ -1,0 +1,68 @@
+name: Build Blueprint Android app
+
+on:
+  push:
+    paths:
+      - 'blueprint-android/**'
+      - '.github/workflows/blueprint-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Load the permanent signing key
+        env:
+          KEY_B64: ${{ secrets.DAYFLOW_KEYSTORE }}
+        run: |
+          if [ -n "$KEY_B64" ]; then
+            echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/dayflow.p12"
+            echo "DAYFLOW_KEYSTORE_FILE=$RUNNER_TEMP/dayflow.p12" >> "$GITHUB_ENV"
+            echo "NOTE=Signed with the permanent key: install it over your current Blueprint app to update." >> "$GITHUB_ENV"
+          else
+            echo "::warning::DAYFLOW_KEYSTORE secret not set; using a random key (updates need uninstall + reinstall)."
+            echo "NOTE=Signed with a temporary key: uninstall the old app first (download a backup before you do)." >> "$GITHUB_ENV"
+          fi
+
+      - name: Build APK
+        working-directory: blueprint-android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Check the APK signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs blueprint-android/app/build/outputs/apk/debug/app-debug.apk | head -3
+
+      - name: Rename APK
+        run: cp blueprint-android/app/build/outputs/apk/debug/app-debug.apk Blueprint.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Blueprint-apk
+          path: Blueprint.apk
+
+      - name: Publish as a downloadable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=blueprint-android
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" Blueprint.apk \
+            --target "${{ github.sha }}" \
+            --title "Blueprint Android app" \
+            --notes "Install Blueprint.apk on your Android phone to get Blueprint notes as an app. $NOTE Version 1.0.${{ github.run_number }}, built from ${{ github.sha }}." \
+            --prerelease

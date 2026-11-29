@@ -361,6 +361,71 @@
   .past-goal b { font-family: var(--display); font-weight: 600; font-size: 1rem; overflow-wrap: anywhere; }
   .past-goal small { color: var(--muted); font-weight: 700; font-size: .78rem; }
 
+  .toast.has-act { display: flex; align-items: center; gap: 12px; padding-right: 8px; pointer-events: auto; }
+  .toast .toast-act { background: var(--ink); color: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: .8rem; }
+
+  /* Calendar */
+  .cal-card { padding: 14px 12px 12px; }
+  .cal-top { display: flex; align-items: center; gap: 8px; padding: 0 2px 10px; }
+  .cal-top b { font-family: var(--display); font-weight: 600; font-size: 1.1rem; text-align: center; }
+  .cal-top .back { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid #3a3a3a; display: grid; place-items: center; }
+  .cal-top .chip { padding: 6px 11px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; touch-action: pan-y; }
+  .cal-grid.slide-l { animation: calL .35s cubic-bezier(.2,.9,.3,1); } .cal-grid.slide-r { animation: calR .35s cubic-bezier(.2,.9,.3,1); }
+  @keyframes calL { from { opacity: 0; transform: translateX(24px); } } @keyframes calR { from { opacity: 0; transform: translateX(-24px); } }
+  .cal-h { text-align: center; font-size: .7rem; font-weight: 800; color: var(--muted); padding-bottom: 4px; }
+  .cal-cell { position: relative; aspect-ratio: 1 / 1.08; border-radius: 14px; display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: 6px 2px 7px; background: #181818; min-width: 0; overflow: hidden; transition: transform .15s, background .2s; }
+  .cal-cell:active { transform: scale(.92); }
+  .cal-cell .n { font-weight: 800; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  .cal-cell.past { background: #131313; } .cal-cell.past .n { color: #9a9a9a; }
+  .cal-cell.today { box-shadow: inset 0 0 0 2px var(--yellow); }
+  .cal-cell.today .n { color: var(--yellow); }
+  .cal-cell.sel { background: #fff; } .cal-cell.sel .n { color: var(--ink); }
+  .cal-cell .marks { display: flex; gap: 3px; align-items: center; height: 8px; }
+  .cal-cell .hb { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 2px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .cal-cell .hb i { display: block; height: 100%; background: var(--green); }
+  .cal-cell.sel .hb { background: rgba(11,11,11,.12); }
+  .m-ev { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .m-todo { width: 7px; height: 7px; border-radius: 2px; border: 1.5px solid #cfcfcf; display: inline-block; }
+  .m-todo.done { background: #cfcfcf; }
+  .cal-cell.sel .m-todo { border-color: var(--ink); } .cal-cell.sel .m-todo.done { background: var(--ink); }
+  .m-cd { font-style: normal; font-size: .62rem; line-height: 1; color: var(--yellow); }
+  .cal-cell.sel .m-cd { color: #b8860b; }
+  .m-more { font-style: normal; font-size: .62rem; font-weight: 800; line-height: 1; color: var(--muted); }
+  .cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; padding: 0 4px; font-size: .72rem; font-weight: 700; color: var(--muted); }
+  .cal-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+  .cal-legend .hb { position: relative; display: inline-block; width: 16px; height: 3px; border-radius: 2px; background: #333; overflow: hidden; }
+  .cal-legend .hb i { display: block; height: 100%; background: var(--green); }
+  .day-panel.swap { animation: verseIn .35s cubic-bezier(.2,.9,.3,1); }
+  .cal-quick { display: flex; gap: 8px; }
+  .cal-quick input { flex: 1; min-width: 0; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); padding: 12px 16px; outline: none; color: var(--text); font: inherit; }
+  .cal-kind { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .cal-kind .chip { padding: 6px 12px; }
+  .day-items { margin-top: 8px; }
+  .ditem { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #1f1f1f; min-width: 0; }
+  .ditem:last-child { border-bottom: 0; }
+  .ditem .dt { flex: 1; min-width: 0; display: grid; text-align: left; }
+  .ditem .dt b { font-weight: 700; overflow-wrap: anywhere; }
+  .ditem .dt small { color: var(--muted); font-size: .76rem; font-weight: 700; overflow-wrap: anywhere; }
+  .ditem .dbar { width: 4px; align-self: stretch; border-radius: 4px; flex: none; margin: 2px 11px 2px 11px; }
+  .ditem .dico { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: .9rem; flex: none; }
+  .ditem .mbox2 { width: 26px; height: 26px; border-radius: 8px; border: 2px solid #555; display: grid; place-items: center; flex: none; }
+  .ditem .mbox2 svg { width: 15px; height: 15px; opacity: 0; transform: scale(.4); transition: .25s cubic-bezier(.2,1.6,.4,1); }
+  .ditem.done .mbox2 { background: var(--green); border-color: var(--green); color: var(--ink); }
+  .ditem.done .mbox2 svg { opacity: 1; transform: none; }
+  .ditem.done .dt b { text-decoration: line-through; color: var(--muted); }
+  .day-meta { display: grid; gap: 8px; margin-top: 10px; }
+  .dmeta { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: #181818; text-align: left; width: 100%; }
+  .dmeta > span:first-child { font-size: 1.2rem; width: 26px; text-align: center; flex: none; }
+  .dmeta .dt { flex: 1; min-width: 0; display: grid; }
+  .dmeta .dt small { color: var(--muted); font-size: .76rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dmeta svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+  .agenda .ag-list { display: grid; gap: 8px; margin-top: 10px; }
+  .ag-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: .9rem; }
+  .ag-row b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ag-row small { color: var(--muted); font-weight: 700; font-size: .76rem; }
+  .ag-row.done b { text-decoration: line-through; color: var(--muted); }
+
   /* Goal planner */
   .gseg { display: flex; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
   .gseg button { flex: 1; height: 40px; border-radius: 999px; font-weight: 800; font-size: .9rem; color: #bdbdbd; transition: background .25s, color .25s; }
@@ -465,7 +530,7 @@
   <button data-tab="habits" aria-label="Habits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span>Habits</span></button>
   <button data-tab="pet" aria-label="Pet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3-1 5-4 6-9 1 3 3 5 6 6 2-1 4-1 6 0-2 2-5 4-9 4-3 0-6-.5-9-1z"/><circle cx="16" cy="14.5" r=".6" fill="currentColor"/></svg><span>Pet</span></button>
   <button data-tab="goals" aria-label="Goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span>Goals</span></button>
-  <button data-tab="countdowns" aria-label="Countdowns"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span>Countdown</span></button>
+  <button data-tab="countdowns" aria-label="Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".9" fill="currentColor"/><circle cx="12" cy="14.5" r=".9" fill="currentColor"/></svg><span>Calendar</span></button>
   <button data-tab="journal" aria-label="Journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Journal</span></button>
 </nav>
 <div id="sheetRoot"></div>
@@ -484,7 +549,7 @@ const store = {
   setFlag(k, v) { try { localStorage.setItem('dayflow:' + k, v ? '1' : '0'); } catch { /* ignore */ } },
 };
 
-const APP_VERSION = '11';
+const APP_VERSION = '12';
 // ================= Install / offline =================
 let installEvt = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -551,12 +616,18 @@ const MOODS = ['😞', '😕', '😐', '🙂', '😄'];
 const MOOD_NAMES = ['Rough', 'Meh', 'Okay', 'Good', 'Great'];
 const PROMPTS = ['What would make today great?', 'What did you learn today?', 'What drained you, and what energised you?', 'One small win from today:', 'What will you do differently tomorrow?', 'Who helped you today?'];
 
-function toast(msg) {
+function toast(msg, action) {
   document.querySelectorAll('.toast').forEach(t => t.remove());
   const el = document.createElement('div');
-  el.className = 'toast'; el.textContent = msg;
+  el.className = 'toast'; el.setAttribute('role', 'status');
+  const span = document.createElement('span'); span.textContent = msg; el.appendChild(span);
+  if (action) {
+    // e.g. { label: 'Undo', run() {...} }: the toast stays a little longer and can be tapped
+    const b = document.createElement('button'); b.className = 'toast-act'; b.textContent = action.label;
+    b.onclick = () => { el.remove(); action.run(); }; el.appendChild(b); el.classList.add('has-act');
+  }
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 2200);
+  setTimeout(() => el.remove(), action ? 4500 : 2200);
 }
 
 function starburst(points, outer, inner, fill, stroke) {
@@ -1220,8 +1291,8 @@ function render() {
   app.onclick = null;
   if (detail && detail.type === 'habit') { app.innerHTML = habitDetailHTML(detail.id); bindHabitDetail(detail.id); afterRender(); return; }
   if (detail && detail.type === 'goal') { app.innerHTML = goalDetailHTML(detail.id); if (detail) bindGoalDetail(detail.id); else bindGoals(); afterRender(); return; }
-  app.innerHTML = ({ home: homeHTML, habits: habitsHTML, goals: goalsHTML, countdowns: countdownsHTML, journal: journalHTML, pet: petHTML })[tab]();
-  ({ home: bindHome, habits: bindHabits, goals: bindGoals, countdowns: bindCountdowns, journal: bindJournal, pet: bindPet })[tab]();
+  app.innerHTML = ({ home: homeHTML, habits: habitsHTML, goals: goalsHTML, countdowns: calendarHTML, journal: journalHTML, pet: petHTML })[tab]();
+  ({ home: bindHome, habits: bindHabits, goals: bindGoals, countdowns: bindCalendar, journal: bindJournal, pet: bindPet })[tab]();
   tick(true);
   afterRender();
 }
@@ -1287,6 +1358,7 @@ function homeHTML() {
       <div class="prog-row"><span class="sub" style="margin:0">Today's progress · ${p.done}/${p.total || 0} done</span><b class="num">${Math.round(p.pct * 100)}%</b></div>
       <div class="bar"><div style="width:${p.pct * 100}%"></div></div>
     </div>
+    ${agendaHTML()}
     ${petWidgetHTML()}
     ${verseCardHTML()}
 
@@ -1380,6 +1452,7 @@ function bindHome() {
   $('petWidget').onclick = () => setTab('pet');
   if ($('verseCard')) { if (VERSES) bindVerse(); else loadVerses(); }
   bindGoalSummary();
+  if ($('agenda')) $('agenda').onclick = () => { calDay = todayKey(); calMonth = monthKey(new Date()); setTab('countdowns'); };
   mountMimic(document.querySelector('#petWidget .mimic'), petState().mood, false);
   if ($('installBtn')) $('installBtn').onclick = async () => { const e = installEvt; installEvt = null; e.prompt(); const r = await e.userChoice; if (r.outcome === 'accepted') toast('Installing Dayflow…'); render(); };
   if ($('installHide')) $('installHide').onclick = () => { store.setFlag('installHidden', true); render(); };
@@ -1534,27 +1607,101 @@ function openHabitSheet(h) {
 }
 
 // ================= Countdowns =================
-function countdownsHTML() {
+const hasTime = (c) => { const d = new Date(c.target); return d.getHours() || d.getMinutes(); };
+// ================= Calendar (also home to countdowns) =================
+// Events (optionally timed and repeating) and to-dos on dates, shown with countdowns, habits and journal moods.
+const evs = () => (D.events ||= []);
+let calMonth = monthKey(new Date()), calDay = todayKey(), calQuickKind = 'todo', calAnim = '';
+function occursOn(e, k) {
+  if (e.date === k) return true;
+  if (!e.repeat || e.repeat === 'none' || k < e.date) return false;
+  const a = fromKey(e.date), b = fromKey(k);
+  if (e.repeat === 'weekly') return a.getDay() === b.getDay();
+  if (e.repeat === 'monthly') return a.getDate() === b.getDate();
+  if (e.repeat === 'yearly') return a.getDate() === b.getDate() && a.getMonth() === b.getMonth();
+  return false;
+}
+function itemsOn(k) {
+  const list = evs().filter(e => e.kind === 'todo' ? e.date === k : occursOn(e, k));
+  return list.sort((a, b) => (a.kind === 'todo') - (b.kind === 'todo') || (a.time || '') .localeCompare(b.time || '') || a.title.localeCompare(b.title));
+}
+const cdsOn = (k) => D.countdowns.filter(c => keyOf(new Date(c.target)) === k);
+const fmtTime = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+const REPEATS = [['none', 'Never'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly']];
+
+function calendarHTML() {
+  const md = monthDate(calMonth), y = md.getFullYear(), mi = md.getMonth(), tk = todayKey();
+  const lead = (md.getDay() + 6) % 7, days = new Date(y, mi + 1, 0).getDate();
+  let cells = DOW.map(d => `<span class="cal-h">${d}</span>`).join('') + '<span></span>'.repeat(lead);
+  for (let d = 1; d <= days; d++) {
+    const k = `${y}-${pad(mi + 1)}-${pad(d)}`, items = itemsOn(k), cds = cdsOn(k), p = k <= tk ? dayProgress(k) : null;
+    const marks = [...items.map(e => e.kind === 'todo' ? `<i class="m-todo ${e.done ? 'done' : ''}"></i>` : `<i class="m-ev" style="background:var(--${e.color || 'blue'})"></i>`), ...cds.map(() => '<i class="m-cd">★</i>')];
+    cells += `<button class="cal-cell ${k === calDay ? 'sel' : ''} ${k === tk ? 'today' : ''} ${k < tk ? 'past' : ''}" data-cal="${k}" aria-label="${fmtDate(fromKey(k), { weekday: 'long', month: 'long', day: 'numeric' })}${items.length + cds.length ? `, ${items.length + cds.length} items` : ''}">
+      <span class="n">${d}</span><span class="marks">${marks.slice(0, 3).join('')}${marks.length > 3 ? '<i class="m-more">+</i>' : ''}</span>
+      ${p && p.total ? `<span class="hb"><i style="width:${p.pct * 100}%"></i></span>` : ''}</button>`;
+  }
+  return `<div class="topbar"><h1>Calendar</h1><button class="add-btn" id="calAdd" aria-label="Add to calendar">+</button></div>
+    <section class="card dark cal-card">
+      <div class="cal-top"><button class="back" id="calPrev" aria-label="Previous month">${ICON.left}</button>
+        <b class="spacer">${MONTHS[mi]} ${y}</b>${calMonth !== monthKey(new Date()) || calDay !== tk ? '<button class="chip off" id="calToday">Today</button>' : ''}
+        <button class="back" id="calNext" aria-label="Next month">${ICON.right}</button></div>
+      <div class="cal-grid ${calAnim}" id="calGrid">${cells}</div>
+      <div class="cal-legend"><span><i class="m-ev" style="background:var(--blue)"></i>Event</span><span><i class="m-todo"></i>To-do</span><span><i class="m-cd">★</i>Countdown</span><span><span class="hb"><i style="width:60%"></i></span>Habits</span></div>
+    </section>
+    ${dayPanelHTML(calDay)}
+    <div class="section-title"><h2>Countdowns</h2><button class="pill ghost" id="addCd" style="padding:8px 14px">+ Add</button></div>
+    ${countdownListHTML()}`;
+}
+function dayPanelHTML(k) {
+  const d = fromKey(k), tk = todayKey(), items = itemsOn(k), cds = cdsOn(k), p = dayProgress(k), j = D.journal[k];
+  const title = k === tk ? 'Today' : k === keyOf(addDays(new Date(), 1)) ? 'Tomorrow' : k === keyOf(addDays(new Date(), -1)) ? 'Yesterday' : fmtDate(d, { weekday: 'long', month: 'short', day: 'numeric' });
+  const sched = D.habits.filter(h => scheduled(h, d));
+  return `<div class="section-title"><h2>${title}</h2><span class="sub">${k === tk || title.length > 12 ? '' : fmtDate(d, { weekday: 'short', month: 'short', day: 'numeric' })}</span></div>
+    <section class="card dark day-panel" id="dayPanel">
+      <div class="cal-quick"><input id="calQuick" maxlength="80" placeholder="Add ${calQuickKind === 'todo' ? 'a to-do' : 'an event'} for ${title === 'Today' || title === 'Tomorrow' ? title.toLowerCase() : fmtDate(d, { month: 'short', day: 'numeric' })}" autocomplete="off">
+        <button class="add-btn" id="calQuickAdd" aria-label="Add" style="width:44px;height:44px">+</button></div>
+      <div class="cal-kind"><button class="chip ${calQuickKind === 'todo' ? '' : 'off'}" data-qk="todo">☐ To-do</button><button class="chip ${calQuickKind === 'event' ? '' : 'off'}" data-qk="event">● Event</button><button class="chip off" id="calMore">More options…</button></div>
+      <div class="day-items">
+        ${cds.map(c => `<div class="ditem"><span class="dico" style="background:var(--${c.color})">${esc(c.emoji)}</span><span class="dt"><b>${esc(c.title)}</b><small>Countdown${hasTime(c) ? ' · ' + new Date(c.target).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''}</small></span></div>`).join('')}
+        ${items.map(e => e.kind === 'todo'
+          ? `<div class="ditem ${e.done ? 'done' : ''}"><button class="mbox2" data-todo="${e.id}" aria-pressed="${!!e.done}" aria-label="Mark ${esc(e.title)} done">${ICON.check}</button><button class="dt" data-ev="${e.id}"><b>${esc(e.title)}</b>${e.time ? `<small>${fmtTime(e.time)}</small>` : ''}</button></div>`
+          : `<div class="ditem"><span class="dbar" style="background:var(--${e.color || 'blue'})"></span><button class="dt" data-ev="${e.id}"><b>${esc(e.title)}</b><small>${e.time ? fmtTime(e.time) : 'All day'}${e.repeat && e.repeat !== 'none' ? ' · repeats ' + e.repeat : ''}${e.note ? ' · ' + esc(e.note) : ''}</small></button></div>`).join('')}
+        ${!items.length && !cds.length ? `<div class="empty" style="padding:10px 4px">${k < tk ? 'Nothing was planned.' : 'Nothing planned yet.'}</div>` : ''}
+      </div>
+      ${sched.length || j ? `<div class="day-meta">
+        ${sched.length ? `<button class="dmeta" id="calHabits"><span>✅</span><span class="dt"><b>Habits ${k <= tk ? `${p.done}/${p.total}` : `· ${sched.length} planned`}</b><small>${sched.map(h => `${esc(h.emoji)}${k <= tk && isDone(h, k) ? '✓' : ''}`).join(' ')}</small></span>${ICON.right}</button>` : ''}
+        ${k <= tk ? `<button class="dmeta" id="calJournal"><span>${j && j.mood >= 0 ? MOODS[j.mood] : '📝'}</span><span class="dt"><b>${j ? 'Journal entry' : 'No journal entry'}</b><small>${j ? esc((j.notes || j.grateful || j.focus.filter(Boolean).join(', ') || '').slice(0, 70)) || 'Mood logged' : 'Tap to write one'}</small></span>${ICON.right}</button>` : ''}
+      </div>` : ''}
+    </section>`;
+}
+function countdownListHTML() {
   const list = D.countdowns.slice().sort((a, b) => {
     const pa = cdParts(a).past, pb = cdParts(b).past;
     return pa - pb || (pa ? new Date(b.target) - new Date(a.target) : new Date(a.target) - new Date(b.target));
   });
-  return `
-    <div class="topbar"><h1>Countdowns</h1><button class="add-btn" id="addCd" aria-label="Add countdown">+</button></div>
-    ${list.length ? list.map(c => {
-      const p = cdParts(c);
-      return `<div class="folder cd" style="--c:var(--${p.past ? 'lime' : c.color})">
-        <span class="ic" style="font-size:1.2rem">${esc(c.emoji)}</span>
-        <div class="top"><b>${esc(c.title)}</b><button class="kebab" data-cdmenu="${c.id}" aria-label="Options for ${esc(c.title)}">${ICON.dots}</button></div>
-        <div class="date">${fmtDate(new Date(c.target), { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' })}${hasTime(c) ? ' · ' + new Date(c.target).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''}</div>
-        <div class="days num" data-cd-days="${c.id}">0<small>days</small></div>
-        <div class="clock num" data-cd-clock4="${c.id}"></div>
-        <div class="dtrack" data-cd-track="${c.id}">${'<i></i>'.repeat(9)}<span class="knob"></span><span class="end"></span></div>
-      </div>`;
-    }).join('') : `<div class="card c-yellow"><h3>Count down to something</h3><div class="meta">An exam, a trip, a launch, a birthday. Add one and watch the days drop.</div><button class="pill" id="addCd2" style="margin-top:14px;background:#0b0b0b;color:#fff">+ Add a countdown</button></div>`}`;
+  return list.length ? list.map(c => {
+    const p = cdParts(c);
+    return `<div class="folder cd" style="--c:var(--${p.past ? 'lime' : c.color})">
+      <span class="ic" style="font-size:1.2rem">${esc(c.emoji)}</span>
+      <div class="top"><b>${esc(c.title)}</b><button class="kebab" data-cdmenu="${c.id}" aria-label="Options for ${esc(c.title)}">${ICON.dots}</button></div>
+      <div class="date">${fmtDate(new Date(c.target), { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' })}${hasTime(c) ? ' · ' + new Date(c.target).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''}</div>
+      <div class="days num" data-cd-days="${c.id}">0<small>days</small></div>
+      <div class="clock num" data-cd-clock4="${c.id}"></div>
+      <div class="dtrack" data-cd-track="${c.id}">${'<i></i>'.repeat(9)}<span class="knob"></span><span class="end"></span></div>
+    </div>`;
+  }).join('') : `<div class="card c-yellow"><h3>Count down to something</h3><div class="meta">An exam, a trip, a launch, a birthday. Add one and watch the days drop.</div><button class="pill" id="addCd2" style="margin-top:14px;background:#0b0b0b;color:#fff">+ Add a countdown</button></div>`;
 }
-const hasTime = (c) => { const d = new Date(c.target); return d.getHours() || d.getMinutes(); };
-function bindCountdowns() {
+function bindCalendar() {
+  const shift = (n) => { const d = monthDate(calMonth); d.setMonth(d.getMonth() + n); calMonth = monthKey(d); calAnim = n > 0 ? 'slide-l' : 'slide-r'; render(); calAnim = ''; };
+  $('calPrev').onclick = () => shift(-1); $('calNext').onclick = () => shift(1);
+  if ($('calToday')) $('calToday').onclick = () => { const was = calMonth; calMonth = monthKey(new Date()); calDay = todayKey(); calAnim = calMonth > was ? 'slide-l' : calMonth < was ? 'slide-r' : ''; render(); calAnim = ''; };
+  $('calAdd').onclick = () => openEventSheet(null, { date: calDay });
+  $('calGrid').onclick = (e) => { const b = e.target.closest('[data-cal]'); if (!b) return; calDay = b.dataset.cal; refreshDay(); };
+  // swipe the month grid left/right to change month
+  let sx = null, sy = null;
+  $('calGrid').addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
+  $('calGrid').addEventListener('pointerup', (e) => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) shift(dx < 0 ? 1 : -1); });
+  bindDayPanel();
   $('addCd').onclick = () => openCountdownSheet();
   if ($('addCd2')) $('addCd2').onclick = () => openCountdownSheet();
   document.querySelectorAll('[data-cdmenu]').forEach(b => b.onclick = () => {
@@ -1566,6 +1713,84 @@ function bindCountdowns() {
     $('cdDel').onclick = () => { D.countdowns = D.countdowns.filter(x => x.id !== c.id); save(); closeSheet(); render(); toast('Countdown deleted'); };
   });
 }
+function refreshDay() {
+  document.querySelectorAll('.cal-cell').forEach(c => c.classList.toggle('sel', c.dataset.cal === calDay));
+  const panel = $('dayPanel'); if (!panel) return;
+  const title = panel.previousElementSibling;
+  const tmp = document.createElement('div'); tmp.innerHTML = dayPanelHTML(calDay);
+  title.replaceWith(tmp.children[0]); panel.replaceWith(tmp.children[0]);
+  $('dayPanel').classList.add('swap');
+  bindDayPanel();
+}
+function bindDayPanel() {
+  const add = () => {
+    const t = $('calQuick').value.trim(); if (!t) { $('calQuick').focus(); return; }
+    evs().push({ id: uid(), kind: calQuickKind, title: t, date: calDay, time: '', color: 'blue', repeat: 'none', done: false, created: Date.now() });
+    save(); render(); $('calQuick').focus(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {}
+  };
+  $('calQuickAdd').onclick = add; $('calQuick').onkeydown = (e) => { if (e.key === 'Enter') add(); };
+  document.querySelectorAll('[data-qk]').forEach(b => b.onclick = () => { calQuickKind = b.dataset.qk; document.querySelectorAll('[data-qk]').forEach(x => x.classList.toggle('off', x !== b)); $('calQuick').placeholder = $('calQuick').placeholder.replace(/^Add (a to-do|an event)/, `Add ${calQuickKind === 'todo' ? 'a to-do' : 'an event'}`); });
+  $('calMore').onclick = () => openEventSheet(null, { date: calDay, kind: calQuickKind, title: $('calQuick').value.trim() });
+  $('dayPanel').onclick = (e) => {
+    const t = e.target.closest('[data-todo],[data-ev]'); if (!t) return;
+    const ev = evs().find(x => x.id === (t.dataset.todo || t.dataset.ev));
+    if (t.dataset.todo) { ev.done = !ev.done; save(); try { navigator.vibrate && navigator.vibrate(10); } catch (err) {} render(); }
+    else openEventSheet(ev);
+  };
+  if ($('calHabits')) $('calHabits').onclick = () => { habitDay = calDay > todayKey() ? todayKey() : calDay; setTab('habits'); };
+  if ($('calJournal')) $('calJournal').onclick = () => { journalDay = calDay; setTab('journal'); };
+}
+function openEventSheet(ev, preset = {}) {
+  const edit = !!ev;
+  const st = ev ? { ...ev } : { kind: preset.kind || 'event', title: preset.title || '', date: preset.date || todayKey(), time: '', color: 'blue', repeat: 'none', note: '' };
+  const draw = () => {
+    openSheet(`<h2>${edit ? 'Edit' : 'Add to calendar'}</h2>
+      <div class="yr-chips">${[['event', '● Event'], ['todo', '☐ To-do'], ['countdown', '★ Countdown']].filter(([k]) => !edit || k !== 'countdown').map(([k, l]) => `<button data-kind="${k}" class="${st.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <label class="field"><span>${st.kind === 'todo' ? 'To-do' : 'Title'}</span><input id="evTitle" maxlength="80" placeholder="${st.kind === 'todo' ? 'e.g. Pay the phone bill' : 'e.g. Dentist'}" value="${esc(st.title)}"></label>
+      <div class="grid2"><label class="field"><span>Date</span><input id="evDate" type="date" value="${st.date}"></label>
+        <label class="field"><span>Time (optional)</span><input id="evTime" type="time" value="${st.time || ''}"></label></div>
+      ${st.kind === 'event' ? `<div class="field"><span>Repeat</span><div class="area-row">${REPEATS.map(([k, l]) => `<button class="chip ${st.repeat === k ? '' : 'off'}" data-rep="${k}">${l}</button>`).join('')}</div></div>
+        <div class="field"><span>Color</span><div class="color-row">${COLORS.map(x => `<button data-col="${x}" class="${x === st.color ? 'on' : ''}" style="background:var(--${x})" aria-label="${x}"></button>`).join('')}</div></div>
+        <label class="field"><span>Note (optional)</span><input id="evNote" maxlength="80" placeholder="Where, who, what to bring" value="${esc(st.note || '')}"></label>` : ''}
+      <div class="btn-row">${edit ? '<button class="wide-btn ghost danger" id="evDel">Delete</button>' : ''}<button class="wide-btn" id="evSave">${edit ? 'Save' : st.kind === 'countdown' ? 'Next' : 'Add'} ${ICON.arrow}</button></div>`);
+    const keep = () => { st.title = $('evTitle').value; st.date = $('evDate').value; st.time = $('evTime').value; if ($('evNote')) st.note = $('evNote').value; };
+    document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { keep(); st.kind = b.dataset.kind; draw(); });
+    document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { keep(); st.repeat = b.dataset.rep; draw(); });
+    document.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { keep(); st.color = b.dataset.col; draw(); });
+    if ($('evDel')) $('evDel').onclick = () => {
+      const i = evs().indexOf(ev); evs().splice(i, 1); save(); closeSheet(); render();
+      toast('Deleted', { label: 'Undo', run: () => { evs().splice(i, 0, ev); save(); render(); } });
+    };
+    $('evSave').onclick = () => {
+      keep();
+      const title = st.title.trim();
+      if (!title) { $('evTitle').focus(); toast('Give it a name'); return; }
+      if (!st.date) { toast('Pick a date'); return; }
+      if (st.kind === 'countdown') {
+        // hand over to the countdown sheet with the date filled in
+        const [yy, mm, dd] = st.date.split('-').map(Number), [hh, mi] = (st.time || '00:00').split(':').map(Number);
+        const c = { id: uid(), title, emoji: CD_EMOJI[0], color: COLORS[(D.countdowns.length + 1) % COLORS.length], target: new Date(yy, mm - 1, dd, hh, mi).toISOString(), created: new Date().toISOString() };
+        D.countdowns.push(c); save(); openCountdownSheet(c); return;
+      }
+      const data = { kind: st.kind, title, date: st.date, time: st.time || '', color: st.color || 'blue', repeat: st.kind === 'event' ? st.repeat : 'none', note: (st.note || '').trim() };
+      if (edit) Object.assign(ev, data); else evs().push({ id: uid(), ...data, done: false, created: Date.now() });
+      calDay = st.date; calMonth = st.date.slice(0, 7);
+      save(); closeSheet(); if (tab !== 'countdowns') tab = 'countdowns'; detail = null; render(); toast(edit ? 'Saved' : 'Added to ' + fmtDate(fromKey(st.date), { month: 'short', day: 'numeric' }));
+    };
+  };
+  draw();
+  if (!edit && !st.title) setTimeout(() => $('evTitle') && $('evTitle').focus(), 80);
+}
+// Home: today's agenda (only when something is planned)
+function agendaHTML() {
+  const k = todayKey(), items = itemsOn(k), cds = cdsOn(k);
+  if (!items.length && !cds.length) return '';
+  const rows = [...cds.map(c => `<div class="ag-row"><span>${esc(c.emoji)}</span><b>${esc(c.title)}</b><small>today!</small></div>`),
+    ...items.slice(0, 4).map(e => `<div class="ag-row ${e.done ? 'done' : ''}"><span>${e.kind === 'todo' ? (e.done ? '☑' : '☐') : `<i class="m-ev" style="background:var(--${e.color || 'blue'})"></i>`}</span><b>${esc(e.title)}</b><small>${e.time ? fmtTime(e.time) : e.kind === 'todo' ? '' : 'All day'}</small></div>`)];
+  return `<button class="card dark agenda" id="agenda" style="text-align:left;width:100%"><div class="row"><h3>📅 Today</h3><span class="spacer"></span><span class="sub" style="margin:0">${items.length + cds.length} planned</span></div>
+    <div class="ag-list">${rows.join('')}${items.length > 4 ? `<span class="sub">+${items.length - 4} more</span>` : ''}</div></button>`;
+}
+
 function openCountdownSheet(c) {
   const edit = !!c;
   const t = c ? new Date(c.target) : addDays(new Date(), 30);
@@ -1594,7 +1819,8 @@ function openCountdownSheet(c) {
       const target = new Date(y, m - 1, d, hh, mm).toISOString();
       if (edit) Object.assign(c, { title: st.title.trim(), emoji: st.emoji, color: st.color, target });
       else D.countdowns.push({ id: uid(), title: st.title.trim(), emoji: st.emoji, color: st.color, target, created: new Date().toISOString() });
-      save(); closeSheet(); if (tab !== 'countdowns') tab = 'countdowns'; render(); toast(edit ? 'Countdown updated' : 'Countdown started');
+      calDay = keyOf(new Date(target)); calMonth = calDay.slice(0, 7);
+      save(); closeSheet(); if (tab !== 'countdowns') tab = 'countdowns'; detail = null; render(); toast(edit ? 'Countdown updated' : 'Countdown started');
     };
   };
   draw();
@@ -1998,8 +2224,9 @@ function openSettings() {
 let lastDay = todayKey();
 setInterval(() => { if (todayKey() !== lastDay) { lastDay = todayKey(); habitDay = journalDay = lastDay; if (!$('sheetBg') && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'INPUT') render(); } }, 30000);
 
-if (['#journal', '#habits', '#countdowns', '#pet'].includes(location.hash)) tab = location.hash.slice(1);
-addEventListener('hashchange', () => { if (['#journal', '#habits', '#goals', '#countdowns', '#home', '#pet'].includes(location.hash) && D.name) setTab(location.hash.slice(1)); });
+if (location.hash === '#calendar') tab = 'countdowns';
+else if (['#journal', '#habits', '#goals', '#countdowns', '#pet'].includes(location.hash)) tab = location.hash.slice(1);
+addEventListener('hashchange', () => { if (location.hash === '#calendar' && D.name) setTab('countdowns'); else if (['#journal', '#habits', '#goals', '#countdowns', '#home', '#pet'].includes(location.hash) && D.name) setTab(location.hash.slice(1)); });
 window.__dj = { get D() { return D; }, streak, bestStreak, render, petState, clipURL };
 render();
 pushWidget();

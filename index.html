@@ -787,6 +787,7 @@
         <p class="sub-l" style="margin-top:18px">Room code</p>
         <div class="code num">${esc(st.code)}</div>
         <div class="row" style="margin-top:10px"><span class="chip up"><i>${live.length}</i>${live.length === 1 ? 'player' : 'players'} in the room</span><span class="chip plain">${genreName(s)} · ${s.rounds} songs</span></div>
+        <button class="chip plain" id="inviteChip" style="margin-top:8px;height:28px;padding:0 12px;font-size:.8rem" aria-label="Copy invite link">🔗 Making invite link…</button>
         <div class="players">${st.players.map(p => `<div class="pl ${p.connected ? '' : 'off'}"><span class="em">${p.emoji}</span><span style="min-width:0"><b>${esc(p.name)}${p.id === me ? ' (you)' : ''}</b><small>${p.id === st.hostId ? 'Host' : 'Ready'}</small></span></div>`).join('')}</div>
         <span class="notch" aria-hidden="true"></span>
       </section>
@@ -803,14 +804,39 @@
         <div class="feed" id="feed"></div>
       </section>`;
   }
+  // A fresh short link (is.gd) for every match, so invites don't show the long site address
+  const shortLinks = {};
+  function shortLinkFor(code) {
+    if (shortLinks[code]) return shortLinks[code];
+    const long = `${location.origin}${location.pathname}#join=${code}`;
+    const make = (host) => jsonp(`https://${host}/create.php?format=json&url=${encodeURIComponent(long)}`, 7000)
+      .then(d => { if (d && d.shorturl) return d.shorturl; throw new Error((d && d.errormessage) || 'shortener'); });
+    shortLinks[code] = make('is.gd').catch(() => make('v.gd')).then(url => { S.invite = { code, url }; paintInvite(); return url; }, () => { delete shortLinks[code]; paintInvite(true); return null; });
+    return shortLinks[code];
+  }
+  function paintInvite(failed) {
+    const el = $('inviteChip'); if (!el || !S.st) return;
+    const inv = S.invite && S.invite.code === S.st.code ? S.invite.url : null;
+    el.innerHTML = inv ? `🔗 ${esc(inv.replace(/^https?:\/\//, ''))}` : failed ? '🔗 Share the code' : '🔗 Making invite link…';
+  }
   function bindLobby() {
     $('leaveBtn').onclick = () => leave();
-    const link = `${location.origin}${location.pathname}#join=${S.st.code}`;
-    $('copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(S.st.code); toast('Code copied'); } catch (e) { toast(`Code: ${S.st.code}`); } };
+    const code = S.st.code;
+    shortLinkFor(code); paintInvite();
+    const inviteText = (url) => url ? `Join my Earshot game! ${url}  (code ${code})` : `Join my Earshot game! Room code: ${code}`;
+    $('copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(code); toast('Code copied'); } catch (e) { toast(`Code: ${code}`); } };
+    $('inviteChip').onclick = async () => {
+      const url = await shortLinkFor(code);
+      if (!url) { toast('Couldn’t make a link. Share the code instead'); return; }
+      try { await navigator.clipboard.writeText(url); toast('Invite link copied'); } catch (e) { toast(url); }
+    };
     $('shareBtn').onclick = async () => {
-      const text = `Join my Earshot game! Code ${S.st.code}`;
-      try { if (navigator.share) { await navigator.share({ title: 'Earshot', text, url: link }); return; } } catch (e) { return; }
-      try { await navigator.clipboard.writeText(`${text}: ${link}`); toast('Invite link copied'); } catch (e) { toast(link); }
+      let url = S.invite && S.invite.code === code ? S.invite.url : null;
+      if (!url) url = await Promise.race([shortLinkFor(code), new Promise(r => setTimeout(() => r(null), 2500))]);
+      const fallback = `${location.origin}${location.pathname}#join=${code}`;
+      const text = inviteText(url);
+      try { if (navigator.share) { await navigator.share(url ? { title: 'Earshot', text: `Join my Earshot game! (code ${code})`, url } : { title: 'Earshot', text: `${text}`, url: fallback }); return; } } catch (e) { return; }
+      try { await navigator.clipboard.writeText(url ? text : `${text} ${fallback}`); toast('Invite copied'); } catch (e) { toast(url || fallback); }
     };
     paintFeed();
     if (!isHost) return;

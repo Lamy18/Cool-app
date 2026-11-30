@@ -176,7 +176,7 @@
 <div class="wrap" id="app"></div>
 <canvas id="confetti"></canvas>
 <audio id="audio" preload="auto"></audio>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 (() => {
   'use strict';
@@ -188,8 +188,7 @@
   const GAPS = [4, 4, 5, 7];               // guessing time after each clip, before the next one plays
   const REVEAL_MS = 9000;
   const MAX_PLAYERS = 8;
-  const ID_PREFIX = 'earshot-v2-';
-  const EMOJIS = ['🦊', '🐼', '🐸', '🐙', '🦄', '🐯', '🐧', '🐵', '👾', '🤖', '🐶', '🐱'];
+    const EMOJIS = ['🦊', '🐼', '🐸', '🐙', '🦄', '🐯', '🐧', '🐵', '👾', '🤖', '🐶', '🐱'];
 
   const PLAYLISTS = {
     pop: { name: 'Pop Hits', emoji: '🎤', desc: '2010s–today', songs: [
@@ -387,60 +386,110 @@
     col.style.setProperty('--fill', `${p * 100}%`);
   }
 
-  // ================= Networking (PeerJS: phones connect to each other; the host runs the game) =================
-  const PEER_OPTS = window.EARSHOT_PEER_OPTS || { debug: 0 };
-  let peer = null, me = null, isHost = false, hostConn = null;
-  const conns = new Map();   // host only: peerId -> connection
+  // ================= Networking =================
+  // Every phone connects to a free public MQTT message server and the game's messages go through it, so phones
+  // never need a direct link to each other (direct links often fail on mobile data). Several servers are tried;
+  // the host uses the first that works and guests look for the room on all of them at once.
+  const BROKERS = window.EARSHOT_BROKERS || [
+    'wss://broker.emqx.io:8084/mqtt',
+    'wss://mqtt.eclipseprojects.io:443/mqtt',
+    'wss://broker.hivemq.com:8884/mqtt',
+    'wss://test.mosquitto.org:8081',
+  ];
+  const NS = 'cool-app-earshot/v3/';
+  let client = null, me = null, isHost = false, roomCode = null, presenceTimer = null;
+  const known = new Set();   // host only: everyone who has sent a message
+  const rid = () => Math.random().toString(36).slice(2, 10);
+  const topic = (code, part) => `${NS}${code}/${part}`;
 
   function makeCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; return Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); }
-  function destroyPeer() { try { peer && peer.destroy(); } catch (e) {} peer = null; hostConn = null; conns.clear(); isHost = false; lastHostMsg = 0; }
-
-  function hostRoom(tries = 0) {
+  function connectTo(url, timeoutMs = 7000) {
     return new Promise((resolve, reject) => {
-      if (typeof Peer === 'undefined') { reject(new Error('lib')); return; }
-      const code = makeCode();
-      const p = new Peer(ID_PREFIX + code, PEER_OPTS);
-      let opened = false;
-      p.on('open', (id) => { opened = true; peer = p; me = id; isHost = true; resolve(code); });
-      p.on('error', (err) => {
-        if (!opened && err.type === 'unavailable-id' && tries < 4) { p.destroy(); hostRoom(tries + 1).then(resolve, reject); }
-        else if (!opened) { p.destroy(); reject(err); }
-        else console.warn('peer', err.type);
-      });
-      p.on('connection', (conn) => {
-        conn.on('open', () => conns.set(conn.peer, conn));
-        conn.on('data', (msg) => hostHandle(conn.peer, msg));
-        conn.on('close', () => { conns.delete(conn.peer); playerLeft(conn.peer); });
-        conn.on('error', () => {});
-      });
-      p.on('disconnected', () => { if (peer === p) { try { p.reconnect(); } catch (e) {} } });
+      if (typeof mqtt === 'undefined') { reject(new Error('lib')); return; }
+      let c;
+      try { c = mqtt.connect(url, { clientId: 'es_' + rid(), clean: true, connectTimeout: timeoutMs, reconnectPeriod: 2000, keepalive: 20, protocolVersion: 4 }); }
+      catch (e) { reject(e); return; }
+      const t = setTimeout(() => { try { c.end(true); } catch (e) {} reject(new Error('timeout')); }, timeoutMs + 500);
+      c.once('connect', () => { clearTimeout(t); resolve(c); });
+      c.on('error', () => {});
     });
   }
-  function joinRoom(code) {
-    return new Promise((resolve, reject) => {
-      if (typeof Peer === 'undefined') { reject(new Error('lib')); return; }
-      const p = new Peer(undefined, PEER_OPTS);
-      let done = false;
-      const fail = (e) => { if (!done) { done = true; try { p.destroy(); } catch (x) {} reject(e); } };
-      const timer = setTimeout(() => fail(new Error('timeout')), 15000);
-      p.on('error', (err) => { if (err.type === 'peer-unavailable') fail(new Error('notfound')); else if (!done) fail(err); else if (S.phase) { console.warn('peer', err.type); } });
-      p.on('open', (id) => {
-        const conn = p.connect(ID_PREFIX + code, { reliable: true });
-        conn.on('open', () => {
-          clearTimeout(timer); done = true; peer = p; me = id; isHost = false; hostConn = conn;
-          conn.send({ t: 'hello', name: profile.name, emoji: profile.emoji });
-          resolve();
-        });
-        conn.on('data', clientHandle);
-        conn.on('close', () => { if (hostConn === conn) hostGone(); });
-        conn.on('error', () => {});
-      });
+  // Is a room with this code open on this server? The host keeps a "room" message there, refreshed every 10s.
+  function roomOpen(c, code, waitMs = 3500) {
+    return new Promise((resolve) => {
+      const tp = topic(code, 'room');
+      const done = (v) => { clearTimeout(t); c.removeListener('message', on); c.unsubscribe(tp); resolve(v); };
+      const on = (tpc, buf) => {
+        if (tpc !== tp) return;
+        try { const m = JSON.parse(buf.toString()); if (m && m.open && Date.now() - m.at < 45000) done(m); } catch (e) {}
+      };
+      const t = setTimeout(() => done(null), waitMs);
+      c.on('message', on);
+      c.subscribe(tp, { qos: 1 });
     });
+  }
+  function publish(tp, obj, opts) { try { if (client) client.publish(tp, JSON.stringify(obj), { qos: 1, ...(opts || {}) }); } catch (e) {} }
+  function destroyPeer() {
+    clearInterval(presenceTimer); presenceTimer = null;
+    const c = client, code = roomCode, wasHost = isHost;
+    if (c) {
+      try {
+        if (wasHost && code) { c.publish(topic(code, 'all'), JSON.stringify({ t: 'closed' }), { qos: 1 }); c.publish(topic(code, 'room'), '', { qos: 1, retain: true }); }
+        else if (code && me) c.publish(topic(code, 'up'), JSON.stringify({ from: me, msg: { t: 'bye' } }), { qos: 1 });
+      } catch (e) {}
+      setTimeout(() => { try { c.end(true); } catch (e) {} }, 300);
+    }
+    client = null; roomCode = null; isHost = false; known.clear(); lastHostMsg = 0;
+  }
+
+  async function hostRoom() {
+    let c = null, lastErr = null;
+    for (const url of BROKERS) { try { c = await connectTo(url); break; } catch (e) { lastErr = e; if (e.message === 'lib') throw e; } }
+    if (!c) throw lastErr || new Error('network');
+    let code = makeCode();
+    for (let i = 0; i < 4 && await roomOpen(c, code, 1200); i++) code = makeCode();   // code already taken: pick another
+    client = c; roomCode = code; me = 'h_' + rid(); isHost = true;
+    c.subscribe(topic(code, 'up'), { qos: 1 });
+    c.on('message', (tp, buf) => {
+      if (tp !== topic(code, 'up') || client !== c) return;
+      let m; try { m = JSON.parse(buf.toString()); } catch (e) { return; }
+      if (!m || typeof m.from !== 'string' || m.from === me) return;
+      known.add(m.from);
+      if (m.msg && m.msg.t === 'bye') { playerLeft(m.from); return; }
+      hostHandle(m.from, m.msg);
+    });
+    const announce = () => publish(topic(code, 'room'), { open: true, at: Date.now(), v: 3 }, { retain: true });
+    announce(); presenceTimer = setInterval(announce, 10000);
+    c.on('connect', announce);   // after a reconnect
+    return code;
+  }
+  async function joinRoom(code) {
+    if (typeof mqtt === 'undefined') throw new Error('lib');
+    // try every server at once; use the one where the room is
+    const attempts = BROKERS.map(url => connectTo(url).then(async c => { const ok = await roomOpen(c, code); if (!ok) { try { c.end(true); } catch (e) {} throw new Error('notfound'); } return c; }));
+    let c;
+    try { c = await Promise.any(attempts); }
+    catch (agg) {
+      const errs = (agg.errors || []).map(e => e.message);
+      throw new Error(errs.includes('notfound') ? 'notfound' : 'network');
+    }
+    attempts.forEach(p => p.then(x => { if (x !== c) try { x.end(true); } catch (e) {} }, () => {}));
+    client = c; roomCode = code; me = 'p_' + rid(); isHost = false;
+    c.subscribe([topic(code, 'all'), topic(code, 'to/' + me)], { qos: 1 });
+    c.on('message', (tp, buf) => {
+      if (client !== c || (tp !== topic(code, 'all') && tp !== topic(code, 'to/' + me))) return;
+      let m; try { m = JSON.parse(buf.toString()); } catch (e) { return; }
+      if (m && m.t === 'closed') { hostGone(); return; }
+      clientHandle(m);
+    });
+    const hello = () => send({ t: 'hello', name: profile.name, emoji: profile.emoji });
+    setTimeout(hello, 150);
+    c.on('connect', hello);   // after a reconnect, say hello again (the host restores your score by name)
   }
   // Everyone (host included) talks to the host through send(); the host answers everyone through broadcast()
-  function send(msg) { if (isHost) hostHandle(me, msg); else if (hostConn && hostConn.open) hostConn.send(msg); }
-  function broadcast(msg) { conns.forEach(c => { try { if (c.open) c.send(msg); } catch (e) {} }); queueMicrotask(() => clientHandle(msg)); }
-  function sendTo(id, msg) { if (id === me) queueMicrotask(() => clientHandle(msg)); else { const c = conns.get(id); try { if (c && c.open) c.send(msg); } catch (e) {} } }
+  function send(msg) { if (isHost) hostHandle(me, msg); else if (client && roomCode) publish(topic(roomCode, 'up'), { from: me, msg }); }
+  function broadcast(msg) { if (client && roomCode) publish(topic(roomCode, 'all'), msg); queueMicrotask(() => clientHandle(msg)); }
+  function sendTo(id, msg) { if (id === me) queueMicrotask(() => clientHandle(msg)); else if (client && roomCode) publish(topic(roomCode, 'to/' + id), msg); }
 
   // ================= Host: the authoritative game =================
   let G = null;
@@ -449,11 +498,11 @@
   let lastHostMsg = 0;
   setInterval(() => {
     if (isHost && G) {
-      conns.forEach(c => { try { if (c.open) c.send({ t: 'ping' }); } catch (e) {} });
+      if (client && roomCode) publish(topic(roomCode, 'all'), { t: 'ping' });
       const now = Date.now();
       G.players.forEach(p => { if (p.id !== me && p.connected && now - (seen.get(p.id) || now) > 12000) playerLeft(p.id); });
-    } else if (hostConn) {
-      try { if (hostConn.open) hostConn.send({ t: 'ping', name: profile.name, emoji: profile.emoji }); } catch (e) {}
+    } else if (client && roomCode) {
+      send({ t: 'ping', name: profile.name, emoji: profile.emoji });
       if (lastHostMsg && Date.now() - lastHostMsg > 15000) hostGone();
     }
   }, 3000);
@@ -498,7 +547,7 @@
     let p = G.players.find(x => x.id === from);
     if (msg.t === 'ping') {
       // a phone that went quiet (and was marked as left) is back: put it back in, score and all
-      if ((!p || !p.connected) && from !== me && conns.has(from)) { if (addPlayer(from, msg.name, msg.emoji)) { const np = G.players.find(x => x.id === from); broadcast({ t: 'feed', kind: 'info', name: np.name, text: 'is back' }); pushState(); } }
+      if ((!p || !p.connected) && from !== me && known.has(from)) { if (addPlayer(from, msg.name, msg.emoji)) { const np = G.players.find(x => x.id === from); broadcast({ t: 'feed', kind: 'info', name: np.name, text: 'is back' }); pushState(); } }
       return;
     }
     switch (msg.t) {
@@ -954,7 +1003,7 @@
     render(true);
   }
   function hostGone() { if (S.view === 'home') return; toast('The host left the game'); leave(); }
-  addEventListener('beforeunload', () => { try { peer && peer.destroy(); } catch (e) {} });
+  addEventListener('pagehide', () => { try { destroyPeer(); } catch (e) {} });
 
   // Overlay
   function overlay(text) { closeOverlay(); const o = document.createElement('div'); o.className = 'overlay'; o.id = 'overlay'; o.innerHTML = `<div class="box"><div class="spin"></div><b style="font-weight:500">${esc(text)}</b></div>`; document.body.appendChild(o); }

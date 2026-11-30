@@ -892,10 +892,10 @@
   setInterval(() => { if (S.view === 'game') { const el = $('secLeft'); if (el && S.st.phase === 'playing') el.textContent = Math.max(0, Math.ceil((S.deadlineAt - Date.now()) / 1000)) + 's'; } if (S.view === 'reveal') paintNextRing(); }, 250);
 
   // Reveal
-  function boardRows() {
+  function boardRows(final) {
     const sorted = S.st.players.slice().sort((a, b) => b.score - a.score);
     return sorted.map((p, i) => `<div class="result"><span class="r num">${i + 1}</span><span class="pl" style="padding:0;border:0;background:none;animation:none"><span class="em" style="width:30px;height:30px;font-size:.95rem">${p.emoji}</span></span>
-      <b>${esc(p.name)}${p.id === me ? ' (you)' : ''}</b>${p.got ? `<span class="chip up"><i>${p.gotRank}</i>+${p.gotPts}</span>` : '<span class="chip dk">missed</span>'}<span class="pts num">${p.score}</span></div>`).join('');
+      <b>${esc(p.name)}${p.id === me ? ' (you)' : ''}</b>${!p.connected ? '<span class="chip dk">left</span>' : final ? (i === 0 && p.score > 0 ? '<span class="chip up"><i>🏆</i>Winner</span>' : '') : p.got ? `<span class="chip up"><i>${p.gotRank}</i>+${p.gotPts}</span>` : '<span class="chip dk">missed</span>'}<span class="pts num">${p.score}</span></div>`).join('');
   }
   function revealView() {
     const st = S.st, t = st.track || {}, first = st.players.filter(p => p.got).sort((a, b) => a.gotRank - b.gotRank)[0];
@@ -928,7 +928,7 @@
         <span class="notch" aria-hidden="true"></span>
       </section>
       <section class="bottom">
-        <div class="panel">${boardRows()}</div>
+        <div class="panel">${boardRows(true)}</div>
         ${isHost ? '<button class="bigbtn coral" id="againBtn">Play again</button>' : '<div class="status wait"><span>⏳</span><span>The host can start another game</span></div>'}
         <button class="bigbtn" id="leaveEnd" style="background:var(--dark-2);color:var(--white)">Leave room</button>
       </section>`;

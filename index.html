@@ -393,7 +393,7 @@
   const conns = new Map();   // host only: peerId -> connection
 
   function makeCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; return Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); }
-  function destroyPeer() { try { peer && peer.destroy(); } catch (e) {} peer = null; hostConn = null; conns.clear(); isHost = false; }
+  function destroyPeer() { try { peer && peer.destroy(); } catch (e) {} peer = null; hostConn = null; conns.clear(); isHost = false; lastHostMsg = 0; }
 
   function hostRoom(tries = 0) {
     return new Promise((resolve, reject) => {
@@ -444,6 +444,19 @@
 
   // ================= Host: the authoritative game =================
   let G = null;
+  // Heartbeat: phones that close the tab or lose signal often don't say goodbye, so everyone checks in every 3s
+  const seen = new Map();
+  let lastHostMsg = 0;
+  setInterval(() => {
+    if (isHost && G) {
+      conns.forEach(c => { try { if (c.open) c.send({ t: 'ping' }); } catch (e) {} });
+      const now = Date.now();
+      G.players.forEach(p => { if (p.id !== me && p.connected && now - (seen.get(p.id) || now) > 12000) playerLeft(p.id); });
+    } else if (hostConn) {
+      try { if (hostConn.open) hostConn.send({ t: 'ping', name: profile.name, emoji: profile.emoji }); } catch (e) {}
+      if (lastHostMsg && Date.now() - lastHostMsg > 15000) hostGone();
+    }
+  }, 3000);
   const timers = new Set();
   const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
   const clearTimers = () => { timers.forEach(clearTimeout); timers.clear(); };
@@ -481,9 +494,15 @@
 
   function hostHandle(from, msg) {
     if (!G || !msg || typeof msg !== 'object') return;
-    const p = G.players.find(x => x.id === from);
+    seen.set(from, Date.now());
+    let p = G.players.find(x => x.id === from);
+    if (msg.t === 'ping') {
+      // a phone that went quiet (and was marked as left) is back: put it back in, score and all
+      if ((!p || !p.connected) && from !== me && conns.has(from)) { if (addPlayer(from, msg.name, msg.emoji)) { const np = G.players.find(x => x.id === from); broadcast({ t: 'feed', kind: 'info', name: np.name, text: 'is back' }); pushState(); } }
+      return;
+    }
     switch (msg.t) {
-      case 'hello': if (addPlayer(from, msg.name, msg.emoji)) { const np = G.players.find(x => x.id === from); broadcast({ t: 'feed', kind: 'info', name: np.name, text: 'joined' }); pushState(); } break;
+      case 'hello': seen.set(from, Date.now()); if (addPlayer(from, msg.name, msg.emoji)) { const np = G.players.find(x => x.id === from); broadcast({ t: 'feed', kind: 'info', name: np.name, text: 'joined' }); pushState(); } break;
       case 'settings': if (from === me && G.phase === 'lobby') { Object.assign(G.settings, msg.settings); pushState(); } break;
       case 'start': if (from === me && G.phase === 'lobby') startGame(); break;
       case 'ready': if (msg.round === G.round) { G.ready.add(from); maybeStartRound(); } break;
@@ -600,7 +619,9 @@
 
   function clientHandle(msg) {
     if (!msg || typeof msg !== 'object') return;
+    lastHostMsg = Date.now();
     switch (msg.t) {
+      case 'ping': return;
       case 'state': return applyState(msg);
       case 'play': if (S.st && S.st.track) { loadTrack(S.st.track.previewUrl).then(() => playClip(msg.seconds)); } return;
       case 'stop': stopClip(); return;

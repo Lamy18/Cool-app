@@ -232,6 +232,38 @@
   @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
   .pop { animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
   @keyframes pop { 40% { transform: scale(1.06); } }
+  /* Plan */
+  .plan-split .splitbar { display: flex; gap: 2px; height: 46px; margin-top: 14px; border-radius: 14px; overflow: hidden; }
+  .plan-split .seg { display: grid; place-items: center; min-width: 0; transition: flex .4s cubic-bezier(.3,1.2,.5,1); animation: growx .6s cubic-bezier(.3,1.1,.5,1) both; transform-origin: 0 50%; }
+  .plan-split .seg b { font-size: .8rem; font-weight: 800; color: #fff; }
+  .plan-split .seg.rest { background: repeating-linear-gradient(-45deg, #3a3a3a 0 4px, #262626 4px 8px); }
+  .buckets { display: grid; gap: 4px; margin-top: 12px; }
+  .bk { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1f1f1f; }
+  .bk:last-child { border-bottom: 0; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 4px; flex: none; vertical-align: -1px; margin-right: 6px; }
+  .bk .sw { margin: 0; }
+  .bk .bt { display: grid; min-width: 0; } .bk .bt b { font-weight: 700; } .bk .bt small { color: var(--muted); font-size: .72rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bk .bv { display: grid; text-align: right; } .bk .bv b { font-weight: 800; font-size: .92rem; } .bk .bv small { color: var(--muted); font-size: .68rem; font-weight: 700; }
+  .bk .step { display: flex; align-items: center; gap: 4px; }
+  .bk .step button { width: 30px; height: 30px; border-radius: 50%; background: var(--surface-2); font-weight: 800; font-size: 1.05rem; }
+  .bk .step button:active { transform: scale(.88); }
+  .bk .step b { min-width: 38px; text-align: center; font-weight: 800; font-size: .9rem; }
+  .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .presets button { padding: 10px 6px; border-radius: 16px; border: 1.5px solid #3a3a3a; display: grid; gap: 2px; text-align: center; }
+  .presets button b { font-weight: 800; font-size: .82rem; } .presets button small { color: var(--muted); font-size: .7rem; font-weight: 700; }
+  .presets button.on { background: #fff; color: var(--ink); border-color: #fff; } .presets button.on small { color: #555; }
+  .linkrow { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 12px; border-radius: 16px; background: var(--surface-2); }
+  .linkrow b { display: block; font-weight: 700; font-size: .88rem; } .linkrow small { display: block; color: var(--muted); font-size: .74rem; font-weight: 600; margin-top: 2px; }
+  .tog { width: 42px; height: 24px; border-radius: 999px; background: #3a3a3a; position: relative; flex: none; transition: background .2s; }
+  .tog i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
+  .tog.on { background: var(--green); } .tog.on i { transform: translateX(18px); }
+  .logbtn { margin-top: 12px; padding: 8px 14px; width: 100%; }
+  .stat .k .sw { width: 10px; height: 10px; margin-right: 6px; }
+  .pj-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  .pj-tiles div { background: var(--surface-2); border-radius: 12px; padding: 8px; display: grid; }
+  .pj-tiles small { color: var(--muted); font-size: .7rem; font-weight: 700; } .pj-tiles b { font-weight: 800; font-size: .92rem; }
+  .logdel { width: 30px; height: 30px; border-radius: 50%; color: #6a6a6a; flex: none; }
+  @media (max-width: 380px) { .nav button.on span { display: none; } }
   .foot-note { margin: 4px 0 0; color: var(--muted); font-size: .75rem; text-align: center; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-delay: 0s !important; transition-duration: .001s !important; } .draw { stroke-dashoffset: 0; } }
 </style>
@@ -244,12 +276,13 @@
   <button data-tab="history" aria-label="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg><span>History</span></button>
   <button class="add" id="navAdd" aria-label="Add a spend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   <button data-tab="stats" aria-label="Stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-9"/></svg><span>Stats</span></button>
+  <button data-tab="plan" aria-label="Plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span>Plan</span></button>
   <button data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
 </nav>
 
 <script>
 'use strict';
-const APP_VERSION = '1';
+const APP_VERSION = '2';
 
 // ================= Storage =================
 const KEY = 'spend-v1';
@@ -362,7 +395,7 @@ const ICON = {
 };
 
 let tab = 'home', hist = { q: '', cat: null, date: null }, statsOff = 0;
-const TABS = ['home', 'history', 'stats', 'settings'];
+const TABS = ['home', 'history', 'stats', 'plan', 'settings'];
 function setTab(t) {
   if (!TABS.includes(t)) t = 'home';
   if (t !== tab) window.scrollTo(0, 0);
@@ -384,9 +417,9 @@ function render(animate) {
   if (!D.setup) { $('nav').classList.add('hidden'); app.innerHTML = introHTML(); bindIntro(); return; }
   $('nav').classList.remove('hidden');
   document.querySelectorAll('#nav button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  app.innerHTML = ({ home: homeHTML, history: historyHTML, stats: statsHTML, settings: settingsHTML })[tab]();
+  app.innerHTML = ({ home: homeHTML, history: historyHTML, stats: statsHTML, plan: planHTML, settings: settingsHTML })[tab]();
   app.classList.toggle('enter', !!animate);
-  ({ home: bindHome, history: bindHistory, stats: bindStats, settings: bindSettings })[tab]();
+  ({ home: bindHome, history: bindHistory, stats: bindStats, plan: bindPlan, settings: bindSettings })[tab]();
   bindTips();
 }
 
@@ -681,6 +714,177 @@ function bindStats() {
   if ($('paceChart') && statsPace) statsPace.hover($('paceChart'));
   if ($('catList')) $('catList').onclick = (e) => { const b = e.target.closest('[data-cat]'); if (!b) return; hist = { q: '', cat: b.dataset.cat, date: null }; setTab('history'); };
   document.querySelectorAll('.tx[data-tx]').forEach(b => b.onclick = () => openAdd(D.tx.find(t => t.id === b.dataset.tx)));
+}
+
+// ================= Plan: split income between bills, spending, saving and investing =================
+// Colours are validated for the dark surface (colour-blind safe as a set) and always follow the bucket, never its rank.
+const BUCKETS = [
+  { k: 'bills', name: 'Bills', hint: 'Rent, phone, subscriptions', col: '#338ced' },
+  { k: 'spend', name: 'Spending', hint: 'Food, fun, shopping', col: '#e76624' },
+  { k: 'save', name: 'Saving', hint: 'Emergency fund, goals', col: '#00a888' },
+  { k: 'invest', name: 'Investing', hint: 'Index funds, retirement', col: '#d28e05' },
+];
+const PRESETS = [
+  { name: '50 / 30 / 20', sub: 'The classic', s: { bills: 50, spend: 30, save: 10, invest: 10 } },
+  { name: 'Investor', sub: 'Grow it', s: { bills: 50, spend: 20, save: 10, invest: 20 } },
+  { name: 'Saver', sub: 'Build a cushion', s: { bills: 50, spend: 20, save: 25, invest: 5 } },
+];
+const plan = () => (D.plan ||= { income: 0, split: { ...PRESETS[0].s }, link: true, logs: [], start: { save: 0, invest: 0 }, goal: 0, rate: 7, years: 20 });
+const splitTotal = (s) => BUCKETS.reduce((a, b) => a + (s[b.k] || 0), 0);
+const amountOf = (k) => Math.round(plan().income * (plan().split[k] || 0) / 100);
+function loggedIn(kind, c) { const a = keyOf(c.start), b = keyOf(c.end); return plan().logs.filter(l => l.kind === kind && l.date >= a && l.date <= b).reduce((s, l) => s + l.amt, 0); }
+const loggedAll = (kind) => plan().logs.filter(l => l.kind === kind).reduce((s, l) => s + l.amt, 0) + (plan().start[kind] || 0);
+// Future value of a monthly contribution plus a starting pot, compounded monthly at an assumed steady yearly return
+function growth(startC, monthlyC, ratePct, months) {
+  const i = ratePct / 100 / 12, out = [];
+  let v = startC, put = startC;
+  for (let m = 0; m <= months; m++) { if (m) { v = v * (1 + i) + monthlyC; put += monthlyC; } out.push({ m, v, put }); }
+  return out;
+}
+
+function planHTML() {
+  const P = plan(), c = cycleOf(new Date());
+  if (!P.income) {
+    return `${topbar('Plan', 'Decide where each month’s money goes')}
+      <section class="card c-yellow"><h3 style="font-size:1.25rem">How much comes in each month?</h3>
+        <div class="meta">Your take-home pay after tax. Then split it between bills, spending, saving and investing.</div>
+        <div class="row" style="margin-top:14px"><input id="incIn" inputmode="decimal" placeholder="2,400" autocomplete="off" style="flex:1;min-width:0;padding:14px 16px;border-radius:999px;border:0;font-size:1.1rem;font-weight:700;background:#fff;color:var(--ink);outline:none"><button class="pill" id="incGo" style="background:var(--ink);color:#fff">Next</button></div></section>`;
+  }
+  const s = P.split, tot = splitTotal(s), left = 100 - tot;
+  const segs = BUCKETS.filter(b => s[b.k] > 0).map(b => `<span class="seg" style="flex:${s[b.k]};background:${b.col}" title="${b.name} ${s[b.k]}%">${s[b.k] >= 9 ? `<b>${s[b.k]}%</b>` : ''}</span>`).join('') + (left > 0 ? `<span class="seg rest" style="flex:${left}">${left >= 9 ? `<b>${left}%</b>` : ''}</span>` : '');
+  const saveT = amountOf('save'), invT = amountOf('invest'), saveM = loggedIn('save', c), invM = loggedIn('invest', c);
+  const saved = loggedAll('save'), invested = loggedAll('invest');
+  const goal = P.goal || Math.round(3 * (amountOf('bills') + amountOf('spend')));
+  const monthsToGoal = saved >= goal ? 0 : saveT > 0 ? Math.ceil((goal - saved) / saveT) : null;
+  const daysLeftInMonth = dayDiff(c.end, new Date()) + 1;
+  return `${topbar('Plan', 'Decide where each month’s money goes')}
+    <section class="card dark plan-split">
+      <div class="row"><div style="flex:1;min-width:0"><div class="k" style="font-size:.78rem;font-weight:700;color:var(--muted)">Monthly income</div>
+        <button class="big num" id="incEdit" style="font-family:var(--display);font-weight:700;font-size:1.9rem;letter-spacing:-.02em">${money(P.income, { short: true })}</button></div>
+        ${left !== 0 ? `<span class="chip" style="background:${left > 0 ? 'var(--surface-2)' : 'var(--coral)'};color:${left > 0 ? '#fff' : 'var(--ink)'}">${left > 0 ? `${left}% not assigned` : `${-left}% too much`}</span>` : `<span class="chip" style="background:var(--green);color:var(--ink)">${ICON.check}All assigned</span>`}</div>
+      <div class="splitbar" role="img" aria-label="${BUCKETS.map(b => `${b.name} ${s[b.k]}%`).join(', ')}">${segs}</div>
+      <div class="buckets">${BUCKETS.map(b => `<div class="bk">
+        <span class="sw" style="background:${b.col}"></span>
+        <span class="bt"><b>${b.name}</b><small>${b.hint}</small></span>
+        <span class="bv num"><b>${money(amountOf(b.k), { short: true })}</b><small>a month</small></span>
+        <span class="step"><button data-dec="${b.k}" aria-label="Less ${b.name}">−</button><b class="num">${s[b.k]}%</b><button data-inc="${b.k}" aria-label="More ${b.name}">+</button></span></div>`).join('')}</div>
+      <div class="presets">${PRESETS.map((p, i) => `<button data-preset="${i}" class="${BUCKETS.every(b => p.s[b.k] === s[b.k]) ? 'on' : ''}"><b>${p.name}</b><small>${p.sub}</small></button>`).join('')}</div>
+      <button class="linkrow" id="linkBtn" aria-pressed="${P.link}"><span class="tog ${P.link ? 'on' : ''}"><i></i></span><span style="flex:1;min-width:0;text-align:left"><b>Use Spending as my daily budget</b><small>${P.link ? `Today tab works from ${money(amountOf('spend'), { short: true })} a month` : 'Your daily budget is set separately in Settings'}</small></span></button>
+    </section>
+
+    <div class="sec"><h2>This month</h2><span class="link">${daysLeftInMonth} ${daysLeftInMonth === 1 ? 'day' : 'days'} left</span></div>
+    <div class="grid2">
+      ${[['save', 'Saving', saveT, saveM], ['invest', 'Investing', invT, invM]].map(([k, n, t, m]) => { const b = BUCKETS.find(x => x.k === k); return `<section class="card dark stat">
+        <div class="k"><span class="sw" style="background:${b.col}"></span>${n}</div><div class="v num">${money(m, { short: true })}</div>
+        <div class="meter" role="img" aria-label="${money(m)} of ${money(t)}"><i style="width:${t ? Math.min(100, 100 * m / t) : 0}%;background:${b.col}"></i></div>
+        <div class="d">${t ? (m >= t ? '✓ Target reached' : `of ${money(t, { short: true })} target`) : 'No target set'}</div>
+        <button class="pill ghost logbtn" data-log="${k}">+ Log</button></section>`; }).join('')}
+    </div>
+
+    <div class="sec"><h2>Savings goal</h2><button id="goalEdit">Edit</button></div>
+    <section class="card dark">
+      <div class="row"><div style="flex:1;min-width:0"><div class="v num" style="font-family:var(--display);font-weight:600;font-size:1.3rem">${money(saved, { short: true })} <span style="color:var(--muted);font-size:.95rem">of ${money(goal, { short: true })}</span></div>
+        <div class="sub" style="margin:4px 0 0">${P.goal ? 'Your goal' : 'Emergency fund: 3 months of bills and spending'}</div></div>
+        <b class="num" style="font-family:var(--display);font-size:1.2rem">${goal ? Math.min(100, Math.round(100 * saved / goal)) : 0}%</b></div>
+      <div class="meter" style="margin-top:12px;height:10px;background:#262626"><i style="width:${goal ? Math.min(100, 100 * saved / goal) : 0}%;background:#00a888"></i></div>
+      <div class="sub" style="margin-top:10px">${monthsToGoal === 0 ? '🎉 Goal reached. Time to aim higher?' : monthsToGoal == null ? 'Set a Saving amount above to see when you’ll get there.' : `At ${money(saveT, { short: true })} a month you’ll get there in about ${monthsToGoal} ${monthsToGoal === 1 ? 'month' : 'months'} (${fmtDate(addDays(new Date(), monthsToGoal * 30.4), { month: 'short', year: 'numeric' })}).`}</div>
+    </section>
+
+    <div class="sec"><h2>If you keep investing</h2><span class="link">${money(invT, { short: true })} a month</span></div>
+    ${projectionHTML(invested, invT)}
+
+    ${P.logs.length ? `<div class="sec"><h2>Logged</h2><span class="link">${P.logs.length}</span></div>
+      <section class="card dark" style="padding:8px 12px" id="logList">${P.logs.slice().sort((a, b) => b.date.localeCompare(a.date) || b.t - a.t).slice(0, 8).map(l => { const b = BUCKETS.find(x => x.k === l.kind); return `<div class="tx" style="cursor:default"><span class="em" style="background:${b.col};color:#fff;font-size:1rem">${l.kind === 'save' ? '🏦' : '📈'}</span><span class="mid"><b>${b.name}${l.note ? ' · ' + esc(l.note) : ''}</b><small>${fmtDate(fromKey(l.date), { month: 'short', day: 'numeric' })}</small></span><span class="amt">${money(l.amt)}</span><button class="logdel" data-dellog="${l.id}" aria-label="Remove">✕</button></div>`; }).join('')}</section>` : ''}
+    <p class="foot-note">Plans and logs stay on this device. Projections are estimates, not financial advice.</p>`;
+}
+// Investing projection: value with growth (the point, in the Investing colour) vs. money put in (context, gray dashed). One axis.
+function projectionHTML(startC, monthlyC) {
+  const P = plan(), years = P.years || 20, data = growth(startC, monthlyC, P.rate, years * 12), last = data[data.length - 1];
+  const W = 320, H = 170, L = 44, R = 12, top = 12, base = 138;
+  const max = Math.max(1, last.v) * 1.06, x = (m) => L + (W - L - R) * m / (years * 12), y = (v) => base - (base - top) * v / max;
+  let s = '';
+  [0, .5, 1].forEach(f => { const v = max / 1.06 * f; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#303030"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${compact(v)}</text>`; });
+  [0, years / 2, years].forEach(yr => s += `<text x="${x(yr * 12)}" y="${base + 18}" text-anchor="${yr === 0 ? 'start' : yr === years ? 'end' : 'middle'}">${yr === 0 ? 'Now' : `${yr} yr`}</text>`);
+  const pts = (k) => data.filter((d, i) => i % 3 === 0 || i === data.length - 1).map(d => `${x(d.m).toFixed(1)},${y(d[k]).toFixed(1)}`).join(' ');
+  s += `<polygon points="${x(0)},${base} ${pts('v')} ${x(years * 12)},${base}" fill="#d28e05" fill-opacity=".12"/>`;
+  s += `<polyline points="${pts('put')}" fill="none" stroke="#8d8d8d" stroke-width="2" stroke-dasharray="5 5"/>`;
+  s += `<polyline class="draw" pathLength="1" points="${pts('v')}" fill="none" stroke="#d28e05" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  s += `<circle cx="${x(years * 12)}" cy="${y(last.v)}" r="5" fill="#d28e05" stroke="var(--surface)" stroke-width="2"/>`;
+  s += `<line id="pjX" x1="0" x2="0" y1="${top}" y2="${base}" stroke="#f5f5f5" stroke-opacity=".5" class="hidden"/><circle id="pjDot" r="4" fill="#d28e05" class="hidden"/>`;
+  s += `<rect class="hit" id="pjHit" x="${L}" y="0" width="${W - L - R}" height="${base}"/>`;
+  const at = (yr) => data[Math.min(data.length - 1, yr * 12)];
+  return `<section class="card dark">
+    <div class="row"><div style="flex:1;min-width:0"><div class="sub" style="margin:0">In ${years} years, it could be about</div>
+      <div class="num" style="font-family:var(--display);font-weight:700;font-size:1.8rem;letter-spacing:-.02em">${money(Math.round(last.v / 10000) * 10000, { short: true })}</div>
+      <div class="sub" style="margin:2px 0 0">You’d put in ${money(last.put, { short: true })} · growth ${money(Math.max(0, last.v - last.put), { short: true })}</div></div></div>
+    <div class="legend"><span><i style="background:#d28e05"></i>Value with growth</span><span><i class="dash"></i>Money you put in</span></div>
+    <div class="chart" id="pjChart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Projected investment value over ${years} years">${s}</svg></div>
+    <div class="pj-tiles">${[1, 5, 10].filter(yy => yy < years).concat([years]).map(yy => `<div><small>${yy} yr</small><b class="num">${compact(at(yy).v)}</b></div>`).join('')}</div>
+    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="sub" style="margin:0">Yearly return</span>${[4, 7, 10].map(r => `<button class="chip ${P.rate === r ? '' : 'off'}" data-rate="${r}" style="${P.rate === r ? 'background:#fff;color:var(--ink)' : 'background:transparent;color:var(--text);border:1.5px solid #3a3a3a'}">${r}%</button>`).join('')}
+</div>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><span class="sub" style="margin:0">Over</span>${[10, 20, 30].map(yy => `<button class="chip ${years === yy ? '' : 'off'}" data-years="${yy}" style="${years === yy ? 'background:#fff;color:var(--ink)' : 'background:transparent;color:var(--text);border:1.5px solid #3a3a3a'}">${yy} years</button>`).join('')}</div>
+    <p class="sub" style="margin:10px 0 0;font-size:.74rem">Assumes ${P.rate}% a year, every year, before fees and inflation. Real markets go up and down.</p>
+  </section>`;
+}
+function compact(c) { const n = c / 100; return D.cur + (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : Math.round(n)); }
+
+function bindPlan() {
+  const P = plan();
+  if ($('incGo')) {
+    const go = () => { const v = parseFloat(String($('incIn').value).replace(/[^0-9.]/g, '')); if (!(v > 0)) { $('incIn').focus(); toast('Type your monthly take-home pay'); return; } P.income = Math.round(v * 100); applyLink(); save(); render(true); toast('Now split it up 👇'); };
+    $('incGo').onclick = go; $('incIn').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    return;
+  }
+  $('incEdit').onclick = () => openForm('Monthly income', `<label class="field">Take-home pay after tax<input id="fv" inputmode="decimal" value="${P.income / 100}"></label>`,
+    () => { const v = parseFloat(String($('fv').value).replace(/[^0-9.]/g, '')) || 0; if (v > 0) { P.income = Math.round(v * 100); applyLink(); save(); render(); } });
+  const bump = (k, d) => { const s = P.split, tot = splitTotal(s); if (d > 0 && tot >= 100) { toast('Lower another bucket first'); return; } s[k] = Math.max(0, Math.min(100, s[k] + d)); applyLink(); save(); buzz(6); render(); };
+  document.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => bump(b.dataset.inc, 5));
+  document.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => bump(b.dataset.dec, -5));
+  document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { P.split = { ...PRESETS[+b.dataset.preset].s }; applyLink(); save(); buzz(10); render(); });
+  $('linkBtn').onclick = () => { P.link = !P.link; applyLink(); save(); render(); toast(P.link ? 'Daily budget now follows your plan' : 'Daily budget unlinked'); };
+  document.querySelectorAll('[data-log]').forEach(b => b.onclick = () => openLog(b.dataset.log));
+  $('goalEdit').onclick = () => openForm('Savings goal', `<label class="field">How much do you want saved? (empty = 3 months of bills and spending)<input id="fv" inputmode="decimal" value="${P.goal ? P.goal / 100 : ''}" placeholder="${(3 * (amountOf('bills') + amountOf('spend')) / 100).toFixed(0)}"></label>
+      <label class="field">Already saved before you started logging<input id="fv2" inputmode="decimal" value="${P.start.save ? P.start.save / 100 : ''}" placeholder="0"></label>
+      <label class="field">Already invested<input id="fv3" inputmode="decimal" value="${P.start.invest ? P.start.invest / 100 : ''}" placeholder="0"></label>`,
+    () => { const n = (id) => Math.round((parseFloat(String($(id).value).replace(/[^0-9.]/g, '')) || 0) * 100); P.goal = n('fv'); P.start.save = n('fv2'); P.start.invest = n('fv3'); save(); render(); });
+  document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { P.rate = +b.dataset.rate; save(); render(); });
+  document.querySelectorAll('[data-years]').forEach(b => b.onclick = () => { P.years = +b.dataset.years; save(); render(); });
+  if ($('logList')) $('logList').onclick = (e) => { const b = e.target.closest('[data-dellog]'); if (!b) return; const i = P.logs.findIndex(l => l.id === b.dataset.dellog), l = P.logs[i]; P.logs.splice(i, 1); save(); render(); toast('Removed', { label: 'Undo', run: () => { P.logs.splice(i, 0, l); save(); render(); } }); };
+  // projection hover/tap: crosshair + tooltip
+  const host = $('pjChart');
+  if (host) {
+    const svg = host.querySelector('svg'), years = P.years || 20, data = growth(loggedAll('invest'), amountOf('invest'), P.rate, years * 12);
+    const W = 320, H = 170, L = 44, R = 12, top = 12, base = 138, max = Math.max(1, data[data.length - 1].v) * 1.06;
+    const x = (m) => L + (W - L - R) * m / (years * 12), y = (v) => base - (base - top) * v / max;
+    const show = (ev) => {
+      const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
+      const m = Math.max(0, Math.min(years * 12, Math.round((sx - L) / (W - L - R) * years * 12))), d = data[m];
+      const line = $('pjX'), dot = $('pjDot');
+      line.setAttribute('x1', x(m)); line.setAttribute('x2', x(m)); line.classList.remove('hidden');
+      dot.setAttribute('cx', x(m)); dot.setAttribute('cy', y(d.v)); dot.classList.remove('hidden');
+      const yr = Math.floor(m / 12), mo = m % 12;
+      showTip(host, x(m) * r.width / W, y(d.v) * r.height / H, `<b>${m === 0 ? 'Now' : `${yr ? yr + ' yr' : ''}${yr && mo ? ' ' : ''}${mo ? mo + ' mo' : ''}`}</b><br><span class="sw" style="background:#d28e05"></span>Value: ${money(Math.round(d.v), { short: true })}<br><span class="sw" style="background:#8d8d8d"></span>Put in: ${money(d.put, { short: true })}`);
+    };
+    const hit = $('pjHit');
+    hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show);
+    hit.addEventListener('pointerleave', () => { hideTip(host); $('pjX').classList.add('hidden'); $('pjDot').classList.add('hidden'); });
+  }
+}
+function applyLink() { const P = plan(); if (P.link && P.income) D.budget = amountOf('spend'); }
+function openLog(kind) {
+  const P = plan(), b = BUCKETS.find(x => x.k === kind), c = cycleOf(new Date());
+  const remaining = Math.max(0, amountOf(kind) - loggedIn(kind, c));
+  openForm(`Log ${b.name.toLowerCase()}`, `<label class="field">How much did you ${kind === 'save' ? 'put into savings' : 'invest'}?<input id="fv" inputmode="decimal" value="${remaining ? (remaining / 100).toFixed(dec()) : ''}" placeholder="100"></label>
+    <label class="field">Note (optional)<input id="fn" maxlength="40" placeholder="${kind === 'save' ? 'e.g. High-yield savings' : 'e.g. S&P 500 index fund'}"></label>
+    <label class="field">Date<input id="fd" type="date" value="${todayKey()}"></label>`,
+    () => {
+      const v = Math.round((parseFloat(String($('fv').value).replace(/[^0-9.]/g, '')) || 0) * 100);
+      if (!(v > 0)) { toast('Type an amount'); return; }
+      P.logs.push({ id: uid(), kind, amt: v, date: $('fd').value || todayKey(), note: $('fn').value.trim(), t: Date.now() });
+      save(); render();
+      const now = loggedIn(kind, c), t = amountOf(kind);
+      toast(t && now >= t ? `${b.name} target reached this month 🎉` : `${money(v)} logged`);
+    });
 }
 
 // ================= Settings =================

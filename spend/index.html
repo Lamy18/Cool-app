@@ -264,6 +264,23 @@
   .pj-tiles small { color: var(--muted); font-size: .7rem; font-weight: 700; } .pj-tiles b { font-weight: 800; font-size: .92rem; }
   .logdel { width: 30px; height: 30px; border-radius: 50%; color: #6a6a6a; flex: none; }
   @media (max-width: 380px) { .nav button.on span { display: none; } }
+  /* Subscriptions */
+  .plan-seg { display: flex; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+  .plan-seg button { flex: 1; height: 40px; border-radius: 999px; font-weight: 800; font-size: .9rem; color: #bdbdbd; transition: background .25s, color .25s; }
+  .plan-seg button.on { background: #fff; color: var(--ink); }
+  .plan-seg .cnt { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #338ced; color: #fff; font-size: .72rem; margin-left: 4px; }
+  .subs-hero { padding: 20px; }
+  .subs-hero .big { font-family: var(--display); font-weight: 700; font-size: clamp(2.1rem, 11vw, 2.8rem); letter-spacing: -.03em; line-height: 1.05; margin: 8px 0 12px; overflow-wrap: anywhere; }
+  .subs-hero .big small { font-size: 1rem; letter-spacing: 0; font-weight: 600; }
+  .subs-hero .foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .82rem; font-weight: 700; }
+  .trial { font-size: .66rem; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: var(--yellow); color: var(--ink); vertical-align: 2px; }
+  .sub-cycle { display: flex; padding: 4px; border-radius: 999px; background: var(--surface-2); margin-top: 2px; }
+  .sub-cycle button { flex: 1; height: 38px; border-radius: 999px; font-weight: 800; font-size: .85rem; color: #bdbdbd; }
+  .sub-cycle button.on { background: #fff; color: var(--ink); }
+  .subs-soon .ss-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; margin-top: 10px; font-size: .9rem; }
+  .subs-soon .ss-row b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .subs-soon .ss-row small { color: var(--muted); font-weight: 700; font-size: .76rem; }
+  .subs-soon .ss-row .num { font-weight: 800; }
   .foot-note { margin: 4px 0 0; color: var(--muted); font-size: .75rem; text-align: center; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-delay: 0s !important; transition-duration: .001s !important; } .draw { stroke-dashoffset: 0; } }
 </style>
@@ -282,7 +299,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = '4';
+const APP_VERSION = '5';
 
 // ================= Storage =================
 const KEY = 'spend-v1';
@@ -409,6 +426,7 @@ addEventListener('hashchange', () => routeHash());
 function routeHash() {
   const h = location.hash.slice(1);
   if (h === 'add') { if (tab !== 'home') setTab('home'); else history.replaceState(null, '', '#home'); if (D.setup) openAdd(); return; }
+  if (h === 'subs') { planView = 'subs'; if (tab !== 'plan') setTab('plan'); else render(); return; }
   if (TABS.includes(h) && h !== tab) setTab(h);
 }
 
@@ -503,6 +521,7 @@ function homeHTML() {
   }
   return `${topbar('Spend', sub)}
     ${hero}
+    ${subsSoonHTML()}
     ${quick.length ? `<div class="sec"><h2>Again?</h2><span class="link">One tap to log</span></div>
       <div class="quick" id="quick">${quick.map((t, i) => `<button data-q="${i}"><span>${catOf(t.cat).emoji}</span>${esc(t.note || catOf(t.cat).name)} <b>${money(t.amt, { short: true })}</b></button>`).join('')}</div>` : ''}
     <section class="card dark"><div class="row"><h3>Last 7 days</h3><span class="spacer"></span><span class="link">Tap a bar</span></div>${weekChart(b)}</section>
@@ -511,6 +530,7 @@ function homeHTML() {
     <p class="foot-note">Spend version ${APP_VERSION}</p>`;
 }
 function bindHome() {
+  if ($('subsSoon')) $('subsSoon').onclick = () => { planView = 'subs'; setTab('plan'); };
   if ($('setBudget')) $('setBudget').onclick = () => setTab('settings');
   if ($('quick')) { const q = quickPicks(); $('quick').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const t = q[+b.dataset.q]; addTx({ amt: t.amt, cat: t.cat, note: t.note, date: todayKey() }); }; }
   bindTxList($('todayList'));
@@ -742,11 +762,10 @@ function growth(startC, monthlyC, ratePct, months) {
   return out;
 }
 
-function planHTML() {
+function budgetPlanHTML() {
   const P = plan(), c = cycleOf(new Date());
   if (!P.income) {
-    return `${topbar('Plan', 'Decide where each month’s money goes')}
-      <section class="card c-yellow"><h3 style="font-size:1.25rem">How much comes in each month?</h3>
+    return `<section class="card c-yellow"><h3 style="font-size:1.25rem">How much comes in each month?</h3>
         <div class="meta">Your take-home pay after tax. Then split it between bills, spending, saving and investing.</div>
         <div class="row" style="margin-top:14px"><input id="incIn" inputmode="decimal" placeholder="2,400" autocomplete="off" style="flex:1;min-width:0;padding:14px 16px;border-radius:999px;border:0;font-size:1.1rem;font-weight:700;background:#fff;color:var(--ink);outline:none"><button class="pill" id="incGo" style="background:var(--ink);color:#fff">Next</button></div></section>`;
   }
@@ -757,8 +776,7 @@ function planHTML() {
   const goal = P.goal || Math.round(3 * (amountOf('bills') + amountOf('spend')));
   const monthsToGoal = saved >= goal ? 0 : saveT > 0 ? Math.ceil((goal - saved) / saveT) : null;
   const daysLeftInMonth = dayDiff(c.end, new Date()) + 1;
-  return `${topbar('Plan', 'Decide where each month’s money goes')}
-    <section class="card dark plan-split">
+  return `<section class="card dark plan-split">
       <div class="row"><div style="flex:1;min-width:0"><div class="k" style="font-size:.78rem;font-weight:700;color:var(--muted)">Monthly income</div>
         <button class="big num" id="incEdit" style="font-family:var(--display);font-weight:700;font-size:1.9rem;letter-spacing:-.02em">${money(P.income, { short: true })}</button></div>
         ${left !== 0 ? `<span class="chip" style="background:${left > 0 ? 'var(--surface-2)' : 'var(--coral)'};color:${left > 0 ? '#fff' : 'var(--ink)'}">${left > 0 ? `${left}% not assigned` : `${-left}% too much`}</span>` : `<span class="chip" style="background:var(--green);color:var(--ink)">${ICON.check}All assigned</span>`}</div>
@@ -828,7 +846,7 @@ function projectionHTML(startC, monthlyC) {
 }
 function compact(c) { const n = c / 100; return D.cur + (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : Math.round(n)); }
 
-function bindPlan() {
+function bindBudgetPlan() {
   const P = plan();
   if ($('incGo')) {
     const go = () => { const v = parseFloat(String($('incIn').value).replace(/[^0-9.]/g, '')); if (!(v > 0)) { $('incIn').focus(); toast('Type your monthly take-home pay'); return; } P.income = Math.round(v * 100); applyLink(); save(); render(true); toast('Now split it up 👇'); };
@@ -885,6 +903,124 @@ function openLog(kind) {
       const now = loggedIn(kind, c), t = amountOf(kind);
       toast(t && now >= t ? `${b.name} target reached this month 🎉` : `${money(v)} logged`);
     });
+}
+
+// ================= Subscriptions =================
+// Recurring charges (weekly / monthly / yearly). Renewal dates roll forward by themselves; cancelled ones are kept
+// so you can see what cancelling saves you. Colour: the Bills blue, since subscriptions are bills.
+const SUB_EMOJI = ['🎬', '📺', '🎵', '🎧', '🎮', '☁️', '📰', '📚', '💪', '🧘', '🍿', '📱', '💻', '🛡️', '🚗', '📦', '🍔', '🧠', '🎨', '✨'];
+const CYCLES = { week: { name: 'Weekly', per: 'week', perMonth: 52 / 12 }, month: { name: 'Monthly', per: 'month', perMonth: 1 }, year: { name: 'Yearly', per: 'year', perMonth: 1 / 12 } };
+const subs = () => (D.subs ||= []);
+let planView = 'budget';
+const subMonthly = (s) => Math.round(s.price * CYCLES[s.cycle].perMonth);
+function stepDate(k, cycle, n = 1) {
+  const d = fromKey(k);
+  if (cycle === 'week') d.setDate(d.getDate() + 7 * n);
+  else {
+    const day = d.getDate(), months = cycle === 'year' ? 12 * n : n;
+    d.setDate(1); d.setMonth(d.getMonth() + months);
+    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));   // the 31st renews on the last day of short months
+  }
+  return keyOf(d);
+}
+// Move renewal dates that have passed to their next date (a trial that ended becomes a normal renewal)
+function rollSubs() {
+  const tk = todayKey(); let changed = false;
+  subs().forEach(s => {
+    if (!s.active) return;
+    let guard = 0;
+    while (s.next < tk && guard++ < 600) { s.next = stepDate(s.anchor || s.next, s.cycle, (s.n || 0) + 1); s.n = (s.n || 0) + 1; s.trial = false; changed = true; }
+  });
+  if (changed) save();
+}
+const daysUntil = (k) => dayDiff(fromKey(k), new Date());
+const whenLabel = (k) => { const n = daysUntil(k); return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? `in ${n} days` : fmtDate(fromKey(k), { month: 'short', day: 'numeric' }); };
+
+function subsHTML() {
+  rollSubs();
+  const act = subs().filter(s => s.active).sort((a, b) => a.next.localeCompare(b.next)), gone = subs().filter(s => !s.active);
+  const month = act.reduce((a, s) => a + subMonthly(s), 0), year = month * 12;
+  const bills = D.plan && D.plan.income ? Math.round(D.plan.income * (D.plan.split.bills || 0) / 100) : 0;
+  const in30 = act.flatMap(s => { const out = []; let k = s.next, i = 0; while (daysUntil(k) <= 30 && i++ < 6) { out.push({ s, k }); k = stepDate(k, s.cycle); } return out; }).sort((a, b) => a.k.localeCompare(b.k));
+  const due30 = in30.reduce((a, x) => a + x.s.price, 0);
+  const savedByCancel = gone.reduce((a, s) => a + subMonthly(s) * 12, 0);
+  const maxM = Math.max(1, ...act.map(subMonthly));
+  return `<section class="card c-blue subs-hero">
+      <div class="lbl" style="font-weight:700;font-size:.85rem">Subscriptions cost you</div>
+      <div class="big num">${money(month, { short: false })}<small> / month</small></div>
+      <div class="foot"><span>${money(year, { short: true })} a year · ${act.length} active</span>${bills ? `<span>${Math.round(100 * month / bills)}% of your Bills</span>` : ''}</div>
+    </section>
+    <button class="pill white wide" id="subAdd">+ Add a subscription</button>
+    ${act.length ? `<div class="sec"><h2>Next 30 days</h2><span class="link num">${money(due30, { short: true })}</span></div>
+      <section class="card dark" style="padding:6px 12px" id="subUpcoming">${in30.length ? in30.map(({ s, k }) => `<button class="tx" data-sub="${s.id}"><span class="em" style="background:#338ced;color:#fff">${esc(s.emoji)}</span>
+        <span class="mid"><b>${esc(s.name)}</b><small>${k === s.next && s.trial ? '⏳ Free trial ends · ' : ''}${whenLabel(k)}${daysUntil(k) >= 7 ? '' : ' · ' + fmtDate(fromKey(k), { weekday: 'short' })}</small></span>
+        <span class="amt">${money(s.price)}</span></button>`).join('') : '<div class="empty">Nothing renews in the next 30 days.</div>'}</section>
+      <div class="sec"><h2>Cost per month</h2><span class="link">Tap to edit</span></div>
+      <section class="card dark"><div class="mlist" id="subList">${act.slice().sort((a, b) => subMonthly(b) - subMonthly(a)).map(s => `<button class="mrow" data-sub="${s.id}">
+        <span class="nm">${esc(s.emoji)} ${esc(s.name)}${s.trial ? ' <span class="trial">trial</span>' : ''}</span><span class="fig">${money(subMonthly(s))}<small>${s.cycle === 'month' ? '' : money(s.price, { short: true }) + '/' + CYCLES[s.cycle].per}</small></span>
+        <span class="track"><i class="growx" style="width:${Math.max(2, 100 * subMonthly(s) / maxM)}%;background:#338ced"></i></span></button>`).join('')}</div></section>`
+    : `<div class="empty" style="padding:26px 10px"><span class="e">🔁</span>Add Netflix, Spotify, your gym, phone plan or app subscriptions to see what they really cost and when they renew.</div>`}
+    ${gone.length ? `<div class="sec"><h2>Cancelled</h2><span class="link">Saving ${money(savedByCancel, { short: true })}/yr</span></div>
+      <section class="card dark" style="padding:6px 12px" id="subGone">${gone.map(s => `<button class="tx" data-sub="${s.id}"><span class="em" style="background:#262626">${esc(s.emoji)}</span><span class="mid"><b style="text-decoration:line-through;color:var(--muted)">${esc(s.name)}</b><small>Cancelled ${s.cancelledAt ? fmtDate(new Date(s.cancelledAt), { month: 'short', day: 'numeric' }) : ''}</small></span><span class="amt" style="color:var(--green)">+${money(subMonthly(s) * 12, { short: true })}/yr</span></button>`).join('')}</section>` : ''}
+    <p class="foot-note">Renewal dates move forward by themselves. Nothing is charged or cancelled for you.</p>`;
+}
+function bindSubs() {
+  $('subAdd').onclick = () => openSubSheet(null);
+  document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => openSubSheet(subs().find(s => s.id === b.dataset.sub)));
+}
+function openSubSheet(sub) {
+  const edit = !!sub;
+  const st = sub ? { ...sub, priceTxt: (sub.price / 100).toFixed(dec()) } : { name: '', emoji: '🎬', priceTxt: '', cycle: 'month', next: keyOf(addDays(new Date(), 1)), trial: false };
+  const draw = () => {
+    openSheet(`<h3>${edit ? 'Edit subscription' : 'New subscription'}</h3>
+      <label class="field">Name<input id="sbName" maxlength="30" placeholder="e.g. Netflix, gym, phone plan" value="${esc(st.name)}"></label>
+      <div class="grid2"><label class="field">Price (${esc(D.cur.trim())})<input id="sbPrice" inputmode="decimal" placeholder="15.99" value="${esc(st.priceTxt)}"></label>
+        <label class="field">${st.trial ? 'Trial ends' : 'Next payment'}<input id="sbNext" type="date" value="${st.next}"></label></div>
+      <div class="field">Billed<div class="sub-cycle" id="sbCycle">${Object.entries(CYCLES).map(([k, c]) => `<button data-cy="${k}" class="${st.cycle === k ? 'on' : ''}">${c.name}</button>`).join('')}</div></div>
+      <button class="linkrow" id="sbTrial" aria-pressed="${!!st.trial}" style="margin-top:12px"><span class="tog ${st.trial ? 'on' : ''}"><i></i></span><span style="flex:1;min-width:0;text-align:left"><b>It’s a free trial</b><small>Shows up on Today a few days before it starts charging</small></span></button>
+      <div class="field">Icon<div class="emojis" id="sbEmo">${SUB_EMOJI.map(e => `<button class="${e === st.emoji ? 'sel' : ''}">${e}</button>`).join('')}</div></div>
+      <div class="grid2" style="margin-top:16px">${edit ? (sub.active ? '<button class="pill danger" id="sbCancel">Cancelled it</button>' : '<button class="pill ghost" id="sbResume">Resume</button>') : '<button class="pill ghost" id="sbClose">Close</button>'}<button class="pill white" id="sbSave">Save</button></div>
+      ${edit ? '<button class="link" id="sbDel" style="margin-top:14px;width:100%;color:var(--coral)">Delete for good</button>' : ''}`);
+    const keep = () => { st.name = $('sbName').value; st.priceTxt = $('sbPrice').value; st.next = $('sbNext').value || st.next; };
+    $('sbCycle').onclick = (e) => { const b = e.target.closest('[data-cy]'); if (!b) return; keep(); st.cycle = b.dataset.cy; draw(); };
+    $('sbTrial').onclick = () => { keep(); st.trial = !st.trial; draw(); };
+    $('sbEmo').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st.emoji = b.textContent; $('sbEmo').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); };
+    if ($('sbClose')) $('sbClose').onclick = closeSheet;
+    $('sbSave').onclick = () => {
+      keep();
+      const price = Math.round((parseFloat(String(st.priceTxt).replace(/[^0-9.]/g, '')) || 0) * 100);
+      if (!st.name.trim()) { $('sbName').focus(); toast('Give it a name'); return; }
+      if (!(price > 0)) { $('sbPrice').focus(); toast('Type the price'); return; }
+      const data = { name: st.name.trim(), emoji: st.emoji, price, cycle: st.cycle, next: st.next, anchor: st.next, n: 0, trial: !!st.trial };
+      if (edit) Object.assign(sub, data); else subs().push({ id: uid(), ...data, active: true, created: Date.now() });
+      save(); closeSheet(); render();
+      toast(edit ? 'Saved' : `${st.emoji} ${data.name} added · ${money(subMonthly({ ...data }))}/month`);
+    };
+    if ($('sbCancel')) $('sbCancel').onclick = () => { sub.active = false; sub.cancelledAt = Date.now(); save(); closeSheet(); render(); toast(`Nice! That’s ${money(subMonthly(sub) * 12, { short: true })} a year back 🎉`); };
+    if ($('sbResume')) $('sbResume').onclick = () => { sub.active = true; sub.cancelledAt = null; if (sub.next < todayKey()) { sub.anchor = sub.next = todayKey(); sub.n = 0; } save(); closeSheet(); render(); };
+    if ($('sbDel')) $('sbDel').onclick = () => { const i = subs().indexOf(sub); subs().splice(i, 1); save(); closeSheet(); render(); toast('Deleted', { label: 'Undo', run: () => { subs().splice(i, 0, sub); save(); render(); } }); };
+  };
+  draw();
+  if (!edit) setTimeout(() => $('sbName') && $('sbName').focus(), 80);
+}
+// Today tab: anything renewing (or a trial ending) in the next 3 days
+function subsSoonHTML() {
+  if (!subs().length) return '';
+  rollSubs();
+  const soon = subs().filter(s => s.active && daysUntil(s.next) <= 3).sort((a, b) => a.next.localeCompare(b.next));
+  if (!soon.length) return '';
+  return `<button class="card dark subs-soon" id="subsSoon" style="text-align:left;width:100%"><div class="row"><h3>🔁 Renewing soon</h3><span class="spacer"></span><span class="link">${money(soon.reduce((a, s) => a + s.price, 0))}</span></div>
+    ${soon.slice(0, 3).map(s => `<div class="ss-row"><span>${esc(s.emoji)}</span><b>${esc(s.name)}</b><small>${s.trial ? '⏳ trial ends ' : ''}${whenLabel(s.next)}</small><span class="num">${money(s.price)}</span></div>`).join('')}</button>`;
+}
+
+function planHTML() {
+  return `${topbar('Plan', planView === 'subs' ? 'What your subscriptions really cost' : 'Decide where each month’s money goes')}
+    <div class="plan-seg" role="tablist"><button role="tab" aria-selected="${planView === 'budget'}" class="${planView === 'budget' ? 'on' : ''}" data-pv="budget">Budget</button><button role="tab" aria-selected="${planView === 'subs'}" class="${planView === 'subs' ? 'on' : ''}" data-pv="subs">Subscriptions${subs().some(x => x.active) ? ` <span class="cnt">${subs().filter(x => x.active).length}</span>` : ''}</button></div>
+    ${planView === 'subs' ? subsHTML() : budgetPlanHTML()}`;
+}
+function bindPlan() {
+  document.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { if (planView === b.dataset.pv) return; planView = b.dataset.pv; buzz(6); history.replaceState(null, '', planView === 'subs' ? '#subs' : '#plan'); render(true); });
+  if (planView === 'subs') bindSubs(); else bindBudgetPlan();
 }
 
 // ================= Settings =================
@@ -1154,6 +1290,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 {
   const h = location.hash.slice(1);
   if (TABS.includes(h)) tab = h;
+  if (h === 'subs') { tab = 'plan'; planView = 'subs'; }
   render(true);
   if (h === 'add' && D.setup) { history.replaceState(null, '', '#home'); openAdd(); }
   pushSummary();

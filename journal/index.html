@@ -49,6 +49,12 @@
   /* Never let long text (entries, habit or countdown names) widen the page */
   .app > *, .stack > *, .grid2 > *, .week > * { min-width: 0; }
   button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  /* Press feedback lands on press-in, under 150ms (specific :active rules further down win) */
+  :where(button, a.card) { transition: transform .12s cubic-bezier(.23,1,.32,1), background-color .15s, color .15s, opacity .15s; }
+  :where(button, a.card):active:not(:disabled) { transform: scale(.97); }
+  /* Small controls keep their look but get a touch area of at least 44px */
+  .v-mini, .g-btn, .mdel, .kebab, .ms .mbox, .ditem .mbox2, .verse .v-act, .topbar .back, .cal-top .back, .gswitch .back, .daynav .circle, .step-ed button, .ms .mplan, .avatar, .chip { position: relative; }
+  .v-mini::after, .g-btn::after, .mdel::after, .kebab::after, .ms .mbox::after, .ditem .mbox2::after, .verse .v-act::after, .topbar .back::after, .cal-top .back::after, .gswitch .back::after, .daynav .circle::after, .step-ed button::after, .ms .mplan::after, .avatar::after { content: ""; position: absolute; inset: -9px; }
   button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
   .hidden { display: none !important; }
   .num { font-variant-numeric: tabular-nums; }
@@ -62,7 +68,7 @@
   .sub { color: var(--muted); font-size: .85rem; margin-top: 2px; }
 
   /* Cards */
-  .card { border-radius: 26px; padding: 18px; position: relative; overflow: hidden; }
+  .card { border-radius: 24px; padding: 18px; position: relative; overflow: hidden; }
   .card.dark { background: var(--surface); border: 1px solid var(--line); }
   .card.outline { background: transparent; border: 1.5px solid #3a3a3a; }
   .c-yellow { background: var(--yellow); color: var(--ink); }
@@ -152,7 +158,7 @@
   .habit.off .emo { background: #222; }
   .habit.off .check { border-color: #333; }
   .heat { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; gap: 4px; margin-top: 12px; }
-  .heat i { aspect-ratio: 1; border-radius: 5px; background: #222; }
+  .heat i { aspect-ratio: 1; border-radius: 8px; background: #222; }
   .heat i.on { background: var(--c); }
   .heat i.na { background: transparent; border: 1px solid #222; }
   .heat i.today { outline: 2px solid #fff; outline-offset: 1px; }
@@ -168,7 +174,7 @@
   .cd .days { font-family: var(--display); font-weight: 700; font-size: 2.6rem; letter-spacing: -0.03em; line-height: 1; margin-top: 10px; }
   .cd .days small { font-size: .9rem; font-weight: 600; margin-left: 6px; letter-spacing: 0; }
   .cd .clock { display: flex; gap: 6px; margin-top: 8px; }
-  .cd .clock span { background: var(--ink); color: #fff; border-radius: 12px; padding: 6px 9px; font-weight: 800; font-size: .9rem; min-width: 46px; text-align: center; }
+  .cd .clock span { background: var(--ink); color: #fff; border-radius: 8px; padding: 6px 9px; font-weight: 800; font-size: .9rem; min-width: 46px; text-align: center; }
   .cd .clock span small { display: block; font-size: .6rem; font-weight: 600; opacity: .7; }
   .cd .date { font-size: .8rem; font-weight: 600; opacity: .75; margin-top: 2px; }
   .kebab { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(11,11,11,.12); flex-shrink: 0; }
@@ -187,13 +193,13 @@
   .focus-item .check { width: 32px; height: 32px; border-width: 2px; }
   .focus-item .check svg { width: 16px; height: 16px; }
   textarea, .field input, .field select {
-    width: 100%; font: inherit; color: var(--text); background: var(--surface-2); border: 1.5px solid #2c2c2c; border-radius: 18px; padding: 12px 14px; resize: vertical;
+    width: 100%; font: inherit; color: var(--text); background: var(--surface-2); border: 1.5px solid #2c2c2c; border-radius: 16px; padding: 12px 14px; resize: vertical;
   }
   textarea { min-height: 120px; line-height: 1.5; }
   .field { display: grid; gap: 6px; }
   .field > span { font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
   .saved { font-size: .75rem; color: var(--muted); }
-  .entry { min-width: 0; overflow: hidden; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); width: 100%; text-align: left; }
+  .entry { min-width: 0; overflow: hidden; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); width: 100%; text-align: left; }
   .entry .m { font-size: 1.5rem; }
   .entry .t { flex: 1; min-width: 0; }
   .entry .t b { display: block; font-size: .9rem; }
@@ -211,16 +217,16 @@
 
   /* Sheet / modal */
   .sheet-bg { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.7); display: flex; align-items: flex-end; justify-content: center; }
-  .sheet { width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; background: #111; border: 1px solid #262626; border-bottom: 0; border-radius: 28px 28px 0 0; padding: 18px 18px calc(22px + env(safe-area-inset-bottom)); display: grid; gap: 14px; animation: up .25s ease-out; }
+  .sheet { width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; background: #111; border: 1px solid #262626; border-bottom: 0; border-radius: 24px 24px 0 0; padding: 18px 18px calc(22px + env(safe-area-inset-bottom)); display: grid; gap: 14px; animation: up .25s ease-out; }
   @keyframes up { from { transform: translateY(40px); opacity: 0; } }
   .sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: #333; justify-self: center; }
   .sheet h2 { font-family: var(--display); font-weight: 600; font-size: 1.25rem; }
   .emoji-row, .color-row, .dow-row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .emoji-row button { width: 42px; height: 42px; border-radius: 14px; background: var(--surface-2); font-size: 1.3rem; }
+  .emoji-row button { width: 42px; height: 42px; border-radius: 16px; background: var(--surface-2); font-size: 1.3rem; }
   .emoji-row button.on { background: #fff; }
   .color-row button { width: 38px; height: 38px; border-radius: 50%; border: 3px solid transparent; }
   .color-row button.on { border-color: #fff; }
-  .dow-row button { flex: 1; min-width: 38px; height: 40px; border-radius: 14px; background: var(--surface-2); font-weight: 800; font-size: .8rem; }
+  .dow-row button { flex: 1; min-width: 38px; height: 40px; border-radius: 16px; background: var(--surface-2); font-weight: 800; font-size: .8rem; }
   .dow-row button.on { background: var(--green); color: var(--ink); }
   .btn-row { display: flex; gap: 10px; }
   .btn-row > * { flex: 1; justify-content: center; }
@@ -241,7 +247,7 @@
   .footer-links a { color: var(--muted); }
 
   /* ---------- Pet ---------- */
-  .pet-stage { position: relative; border-radius: 30px; padding: 70px 16px 18px; display: grid; justify-items: center; overflow: hidden;
+  .pet-stage { position: relative; border-radius: 24px; padding: 70px 16px 18px; display: grid; justify-items: center; overflow: hidden;
     background: radial-gradient(circle at 50% 60%, rgba(242,123,192,.35), transparent 60%), repeating-conic-gradient(from 0deg at 50% 60%, #151515 0 10deg, #0d0d0d 10deg 20deg); border: 1px solid #262626; }
   .pet-stage.happy { background: radial-gradient(circle at 50% 60%, rgba(232,242,76,.4), transparent 62%), repeating-conic-gradient(from 0deg at 50% 60%, #1a1a10 0 10deg, #0d0d0d 10deg 20deg); }
   .pet-stage.sad { background: radial-gradient(circle at 50% 60%, rgba(79,140,255,.3), transparent 60%), #0b0d12; }
@@ -258,7 +264,7 @@
   .mimic.once .mimic-loop { opacity: 0; }
   .mimic.mood-fainted { filter: grayscale(1) brightness(.75); animation: ghost 3s ease-in-out infinite; }
   @keyframes ghost { 50% { transform: translateY(-10px) rotate(-2deg); } }
-  .mimic.mini { aspect-ratio: 1; overflow: hidden; border-radius: 18px; }
+  .mimic.mini { aspect-ratio: 1; overflow: hidden; border-radius: 16px; }
   .mimic.mini video, .mimic.mini .mimic-poster { object-fit: cover; object-position: 50% 0; transform: scale(1.35); transform-origin: 50% 0; }
   .mimic .halo { position: absolute; left: 50%; top: 1%; width: 34%; height: 7%; transform: translateX(-50%); border: 4px solid #ffd76a; border-radius: 50%; box-shadow: 0 0 14px #ffd76a; z-index: 2; animation: haloBob 2.6s ease-in-out infinite; }
   .mimic .halo::after { content: "⭐"; position: absolute; left: 50%; top: -14px; transform: translateX(-50%); font-size: 16px; }
@@ -273,14 +279,14 @@
     background: radial-gradient(ellipse at 50% 0, rgba(255,255,255,.22), transparent 72%); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); }
   .pet-stage .hrt { position: absolute; bottom: -20px; font-size: 18px; animation: hrtUp 5s linear infinite; pointer-events: none; opacity: 0; }
   @keyframes hrtUp { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(-420px) scale(1.1); opacity: 0; } }
-  .pet-bubble { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); max-width: 84%; background: #fff; color: var(--ink); font-weight: 800; font-size: .92rem; padding: 10px 14px; border-radius: 18px; border: 3px solid #111; text-align: center; z-index: 2; }
+  .pet-bubble { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); max-width: 84%; background: #fff; color: var(--ink); font-weight: 800; font-size: .92rem; padding: 10px 14px; border-radius: 16px; border: 3px solid #111; text-align: center; z-index: 2; }
   .pet-bubble::after { content: ""; position: absolute; left: 50%; bottom: -11px; width: 16px; height: 16px; background: #fff; border-right: 3px solid #111; border-bottom: 3px solid #111; transform: translateX(-50%) rotate(45deg); }
   .pet-mood-chip { margin-top: 6px; background: #fff; color: var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: .82rem; }
   .pet-bar b { font-size: .88rem; }
   .pet-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; text-align: center; }
-  .pet-week span { font-size: 1.3rem; display: block; }
+  .pet-week span.pw-dot { display: block; margin: 0 auto 4px; width: 16px; height: 16px; }
   .pet-week small { font-size: .68rem; color: var(--muted); }
-  .unlock { border-radius: 22px; padding: 14px; background: var(--surface); border: 1.5px dashed #333; display: grid; gap: 2px; justify-items: start; color: var(--muted); }
+  .unlock { border-radius: 24px; padding: 14px; background: var(--surface); border: 1.5px dashed #333; display: grid; gap: 2px; justify-items: start; color: var(--muted); }
   .unlock span { font-size: 1.5rem; filter: grayscale(1); opacity: .5; }
   .unlock b { color: var(--text); font-size: .9rem; }
   .unlock.on { background: var(--lime); border: 0; color: var(--ink); }
@@ -320,7 +326,7 @@
   @keyframes cellIn { from { transform: scale(0); opacity: 0; } }
   .sheet-bg { animation: fadeIn .2s ease-out; }
   @keyframes fadeIn { from { opacity: 0; } }
-  .sheet { animation: sheetUp .38s cubic-bezier(.2,1,.3,1); }
+  .sheet { animation: sheetUp .3s cubic-bezier(.23,1,.32,1); }
   @keyframes sheetUp { from { transform: translateY(100%); } }
   .toast { animation: toastIn .35s cubic-bezier(.2,1.3,.4,1); }
   @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 16px) scale(.9); } }
@@ -374,7 +380,7 @@
   .cal-grid.slide-l { animation: calL .35s cubic-bezier(.2,.9,.3,1); } .cal-grid.slide-r { animation: calR .35s cubic-bezier(.2,.9,.3,1); }
   @keyframes calL { from { opacity: 0; transform: translateX(24px); } } @keyframes calR { from { opacity: 0; transform: translateX(-24px); } }
   .cal-h { text-align: center; font-size: .7rem; font-weight: 800; color: var(--muted); padding-bottom: 4px; }
-  .cal-cell { position: relative; aspect-ratio: 1 / 1.08; border-radius: 14px; display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: 6px 2px 7px; background: #181818; min-width: 0; overflow: hidden; transition: transform .15s, background .2s; }
+  .cal-cell { position: relative; aspect-ratio: 1 / 1.08; border-radius: 16px; display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: 6px 2px 7px; background: #181818; min-width: 0; overflow: hidden; transition: transform .15s, background .2s; }
   .cal-cell:active { transform: scale(.92); }
   .cal-cell .n { font-weight: 800; font-size: .9rem; font-variant-numeric: tabular-nums; }
   .cal-cell.past { background: #131313; } .cal-cell.past .n { color: #9a9a9a; }
@@ -407,7 +413,7 @@
   .ditem .dt { flex: 1; min-width: 0; display: grid; text-align: left; }
   .ditem .dt b { font-weight: 700; overflow-wrap: anywhere; }
   .ditem .dt small { color: var(--muted); font-size: .76rem; font-weight: 700; overflow-wrap: anywhere; }
-  .ditem .dbar { width: 4px; align-self: stretch; border-radius: 4px; flex: none; margin: 2px 11px 2px 11px; }
+  .ditem .dbar { width: 4px; align-self: stretch; border-radius: 8px; flex: none; margin: 2px 11px 2px 11px; }
   .ditem .dico { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: .9rem; flex: none; }
   .ditem .mbox2 { width: 26px; height: 26px; border-radius: 8px; border: 2px solid #555; display: grid; place-items: center; flex: none; }
   .ditem .mbox2 svg { width: 15px; height: 15px; opacity: 0; transform: scale(.4); transition: .25s cubic-bezier(.2,1.6,.4,1); }
@@ -486,7 +492,7 @@
   .review p b { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
   .rstars { color: var(--yellow); letter-spacing: 2px; }
   .rate-row { display: flex; gap: 6px; }
-  .rate-row button { width: 46px; height: 46px; border-radius: 14px; background: var(--surface-2); font-size: 1.4rem; color: #444; }
+  .rate-row button { width: 46px; height: 46px; border-radius: 16px; background: var(--surface-2); font-size: 1.4rem; color: #444; }
   .rate-row button.on { color: var(--yellow); }
   .gdhero .g-lbl { font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
   .gdhero .g-text { margin: 8px 0 0; font-family: var(--display); font-weight: 700; font-size: clamp(1.3rem, 6vw, 1.6rem); line-height: 1.12; letter-spacing: -.02em; overflow-wrap: anywhere; }
@@ -496,9 +502,19 @@
   .gs-item b { font-weight: 800; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gs-item .g-bar { height: 8px; }
 
+  /* Inline line icons that replace emoji in labels */
+  .ic-in { display: inline-block; vertical-align: -2px; margin-right: 6px; flex: none; }
+  .h-ic { display: flex; align-items: center; } .h-ic .ic-in { margin-right: 8px; vertical-align: 0; }
+  .gcard .emo svg { width: 22px; height: 22px; }
+  .dmeta > span:first-child svg { display: block; margin: 0 auto; color: var(--muted); }
+  .pw-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #2a2a2a; }
+  .pw-dot.full { background: var(--pink); } .pw-dot.part { background: transparent; border: 2px solid var(--pink); }
+  .pw-dot.miss { background: #4a4a4a; } .pw-dot.rest { background: transparent; border: 1.5px dashed #555; } .pw-dot.none { background: transparent; }
+  .pw-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: .72rem; font-weight: 700; color: var(--muted); }
+  .pw-legend span { display: inline-flex; align-items: center; gap: 6px; } .pw-legend .pw-dot { width: 10px; height: 10px; }
+
   /* Verse of the day */
   .verse { background: var(--surface); border: 1px solid var(--line); padding: 18px 18px 14px; }
-  .verse::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 80% at 100% 0%, rgba(232,242,76,.16), transparent 55%); }
   .verse .v-top { display: flex; align-items: center; gap: 8px; position: relative; }
   .verse .v-lbl { display: inline-flex; align-items: center; gap: 7px; font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--yellow); }
   .verse .v-lbl svg { width: 16px; height: 16px; }
@@ -549,13 +565,13 @@ const store = {
   setFlag(k, v) { try { localStorage.setItem('dayflow:' + k, v ? '1' : '0'); } catch { /* ignore */ } },
 };
 
-const APP_VERSION = '14';
+const APP_VERSION = '15';
 // ================= Install / offline =================
 let installEvt = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (tab === 'home' && D.name) render(); });
-addEventListener('appinstalled', () => { installEvt = null; toast('Dayflow installed 🎉'); });
+addEventListener('appinstalled', () => { installEvt = null; toast('Dayflow installed'); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => { /* offline support unavailable */ }));
   // Reload only when a newer version takes over, not when offline support installs on the first visit
@@ -646,6 +662,15 @@ const ICON = {
   left: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>',
   right: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
   dots: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M10 18h4"/></svg>',
+  hourglass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h11v4"/><rect x="4" y="9" width="16" height="11" rx="2"/><circle cx="16" cy="14.5" r="1.2" fill="currentColor"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9.2C1.6 7.2 4 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7.2 21 10.8 19 15.6 12 20 12 20z"/></svg>',
+  bowl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>',
+  checkCircle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>',
   flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-5 5-5 8-1-1-2-2-2-4-2 2-2 5-2 8 0 4 3 7 7 7z"/></svg>',
   target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
   book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>',
@@ -791,7 +816,7 @@ function switcher(id, label, sub, canNext) {
 function goalCard(g) {
   const a = areaOf(g.area), p = goalPct(g), n = nextMilestone(g), done = g.milestones.filter(m => m.done).length;
   if (g.status !== 'active') {
-    return `<button class="gcard ${g.status}" data-goal="${g.id}"><span class="emo">${g.status === 'done' ? '🏆' : '⏳'}</span>
+    return `<button class="gcard ${g.status}" data-goal="${g.id}"><span class="emo">${g.status === 'done' ? ICON.trophy : ICON.hourglass}</span>
       <span class="t"><b>${esc(g.title)}</b><span>${g.status === 'done' ? 'Achieved' + (g.doneAt ? ' · ' + fmtDate(new Date(g.doneAt), { month: 'short', day: 'numeric' }) : '') : 'Not reached'} · ${a.name}</span></span></button>`;
   }
   const past = g.year < thisYear();
@@ -800,7 +825,7 @@ function goalCard(g) {
       <span class="t"><b>${esc(g.title)}</b><span>${a.name} · ${g.milestones.length ? `${done}/${g.milestones.length} milestones` : 'No milestones yet'}</span>
       ${n ? `<span class="nxt">Next: ${esc(n.title)}${n.month ? ` · ${MONTHS[+n.month.slice(5) - 1].slice(0, 3)}` : ''}</span>` : ''}</span>
       ${ring(p)}</button>
-    ${past ? `<div class="gask"><span>${g.year} is over. Did you do it?</span><button class="pill" data-achieve="${g.id}">Yes 🎉</button><button class="pill line" data-miss="${g.id}">No</button></div>` : ''}
+    ${past ? `<div class="gask"><span>${g.year} is over. Did you do it?</span><button class="pill" data-achieve="${g.id}">Yes</button><button class="pill line" data-miss="${g.id}">No</button></div>` : ''}
   </div>`;
 }
 function yearViewHTML() {
@@ -813,7 +838,7 @@ function yearViewHTML() {
   active.sort((a, b) => order.indexOf(a.area) - order.indexOf(b.area));
   return `${switcher('gy', y, sub, y < thisYear() + 1)}
     <section class="card c-coral goal">
-      <div class="g-top"><span class="g-lbl">🎯 ${y} at a glance</span></div>
+      <div class="g-top"><span class="g-lbl">${ICON.target.replace('<svg', '<svg class="ic-in" width="15" height="15"')}${y} at a glance</span></div>
       <div class="gstats"><div><b class="num">${list.length}</b><span>${list.length === 1 ? 'goal' : 'goals'}</span></div><div><b class="num">${achieved}</b><span>achieved</span></div><div><b class="num">${msDone}/${ms.length}</b><span>milestones</span></div></div>
       <div class="g-bars">
         ${y <= thisYear() ? `<div class="g-row"><span>Year</span><div class="g-bar year"><i style="width:${yi.gone * 100}%"></i></div><b class="num">${Math.round(yi.gone * 100)}%</b></div>` : ''}
@@ -883,9 +908,9 @@ function weekViewHTML() {
 let pickGoal = null;
 
 function bindGoals() {
-  document.querySelectorAll('[data-gview]').forEach(b => b.onclick = () => { gView = b.dataset.gview; enterAnim = true; render(); });
+  document.querySelectorAll('[data-gview]').forEach(b => b.onclick = () => { gView = b.dataset.gview; render(); });
   $('gAdd').onclick = () => openGoalSheet(null, { year: gView === 'year' ? gYear : thisYear() });
-  const open = (e) => { const b = e.target.closest('[data-goal]'); if (b) { detail = { type: 'goal', id: b.dataset.goal }; enterAnim = true; render(); window.scrollTo({ top: 0 }); return true; } };
+  const open = (e) => { const b = e.target.closest('[data-goal]'); if (b) { detail = { type: 'goal', id: b.dataset.goal }; enterAnim = 'push'; render(); window.scrollTo({ top: 0 }); return true; } };
   $('app').onclick = (e) => {
     if (open(e)) return;
     const t = e.target.closest('[data-ms],[data-msdel],[data-act],[data-actdel],[data-achieve],[data-miss],[data-new-area],[data-ms-for],[data-pick],[data-plan]');
@@ -893,9 +918,9 @@ function bindGoals() {
     const d = t.dataset;
     if (d.ms) toggleMilestone(...d.ms.split(':'));
     else if (d.msdel) { const [gid, mid] = d.msdel.split(':'), g = goalById(gid); g.milestones = g.milestones.filter(m => m.id !== mid); save(); render(); }
-    else if (d.act) { const a = weekActions(gWeek).find(x => x.id === d.act); a.done = !a.done; save(); buzz(); render(); if (a.done && weekActions(gWeek).every(x => x.done)) { fx.confetti(); toast('Every action done this week! 🎉'); } }
+    else if (d.act) { const a = weekActions(gWeek).find(x => x.id === d.act); a.done = !a.done; save(); buzz(); render(); if (a.done && weekActions(gWeek).every(x => x.done)) { fx.confetti(); toast('Every action done this week'); } }
     else if (d.actdel) { const list = weekActions(gWeek), i = list.findIndex(x => x.id === d.actdel), a = list[i]; list.splice(i, 1); save(); render(); toast('Action removed', { label: 'Undo', run: () => { weekActions(gWeek).splice(i, 0, a); save(); render(); } }); }
-    else if (d.achieve) { const g = goalById(d.achieve); g.status = 'done'; g.doneAt = Date.now(); save(); render(); fx.confetti(); toast('Goal achieved! 🏆'); }
+    else if (d.achieve) { const g = goalById(d.achieve); g.status = 'done'; g.doneAt = Date.now(); save(); render(); fx.confetti(); toast('Goal achieved'); }
     else if (d.miss) { const g = goalById(d.miss); g.status = 'missed'; save(); render(); toast('A new year, a fresh start'); }
     else if (d.newArea) openGoalSheet(null, { year: gYear, area: d.newArea });
     else if (d.msFor) openMilestoneSheet(goalById(d.msFor), gMonth);
@@ -927,7 +952,7 @@ function toggleMilestone(gid, mid) {
   const g = goalById(gid), m = g.milestones.find(x => x.id === mid);
   m.done = !m.done; m.doneAt = m.done ? Date.now() : null; save(); buzz();
   render();
-  if (m.done && g.status === 'active' && g.milestones.every(x => x.done)) { fx.confetti(); toast('Every milestone done! Mark the goal achieved? 🏆'); }
+  if (m.done && g.status === 'active' && g.milestones.every(x => x.done)) { fx.confetti(); toast('Every milestone done. Mark the goal achieved?'); }
 }
 function buzz() { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} }
 
@@ -942,7 +967,7 @@ function goalDetailHTML(id) {
   return `<div class="topbar"><button class="back" id="gdBack" aria-label="Back">${ICON.back}</button><h1 style="font-size:1.2rem">${a.emoji} ${a.name} goal</h1><button class="pill ghost" id="gdEdit" style="padding:8px 14px">Edit</button></div>
     <section class="card ${g.status === 'active' ? 'c-' + a.color : g.status === 'done' ? 'c-green' : 'dark'} gdhero">
       <div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0">
-        <span class="g-lbl">${g.status === 'done' ? '🏆 Achieved' : g.status === 'missed' ? '⏳ Not reached' : `By the end of ${g.year}`}</span>
+        <span class="g-lbl">${g.status === 'done' ? `${ICON.trophy.replace('<svg', '<svg class="ic-in" width="15" height="15"')}Achieved` : g.status === 'missed' ? `${ICON.hourglass.replace('<svg', '<svg class="ic-in" width="15" height="15"')}Not reached` : `${ICON.target.replace('<svg', '<svg class="ic-in" width="15" height="15"')}By the end of ${g.year}`}</span>
         <h2 class="g-text">${esc(g.title)}</h2>${g.why ? `<p class="g-why">Why: ${esc(g.why)}</p>` : ''}</div>
         ${ring(p, 78, 7)}</div>
       <div class="meta" style="margin-top:12px;font-weight:700">${g.milestones.length ? `${done} of ${plural(g.milestones.length, 'milestone')} done` : 'Break it into milestones below'} · ${plural(acts.filter(x => x.done).length, 'action')} completed</div>
@@ -957,11 +982,11 @@ function goalDetailHTML(id) {
     <div class="section-title"><h2>Linked habits</h2><span class="sub">Habits that build this goal</span></div>
     <section class="card dark" style="padding:12px 14px">
       ${D.habits.length ? `<div class="area-row" id="gdHabits">${D.habits.map(h => `<button class="chip ${g.habits.includes(h.id) ? '' : 'off'}" data-link="${h.id}">${esc(h.emoji)} ${esc(h.name)}</button>`).join('')}</div>
-        ${g.habits.map(id => D.habits.find(h => h.id === id)).filter(Boolean).map(h => `<div class="ms hab"><span class="hemo">${esc(h.emoji)}</span><span class="mt">${esc(h.name)}<small>🔥 ${plural(streak(h), 'day')} streak</small></span>${habitWeekDots(h, monday)}</div>`).join('')}`
+        ${g.habits.map(id => D.habits.find(h => h.id === id)).filter(Boolean).map(h => `<div class="ms hab"><span class="hemo">${esc(h.emoji)}</span><span class="mt">${esc(h.name)}<small>${ICON.flame.replace('<svg', '<svg class="ic-in" width="12" height="12"')}${plural(streak(h), 'day')} streak</small></span>${habitWeekDots(h, monday)}</div>`).join('')}`
         : '<div class="empty" style="padding:6px">Create habits in the Habits tab, then link them here.</div>'}
     </section>
     <div class="btn-row" style="margin-top:4px">
-      ${g.status === 'active' ? `<button class="wide-btn" id="gdDone">I did it 🎉</button>` : `<button class="wide-btn ghost" id="gdReopen">Reopen goal</button>`}
+      ${g.status === 'active' ? `<button class="wide-btn" id="gdDone">I did it</button>` : `<button class="wide-btn ghost" id="gdReopen">Reopen goal</button>`}
       <button class="wide-btn ghost danger" id="gdDel">Delete</button></div>`;
 }
 function monthOptions(y, sel) {
@@ -969,7 +994,7 @@ function monthOptions(y, sel) {
 }
 function bindGoalDetail(id) {
   const g = goalById(id); if (!g) return;
-  $('gdBack').onclick = () => { detail = null; enterAnim = true; render(); };
+  $('gdBack').onclick = () => { detail = null; enterAnim = 'pop'; render(); };
   $('gdEdit').onclick = () => openGoalSheet(g);
   const add = () => { const t = $('msIn').value.trim(); if (!t) { $('msIn').focus(); return; } g.milestones.push({ id: uid(), title: t, month: $('msMonth').value || null, done: false }); save(); const mon = $('msMonth').value; render(); $('msMonth').value = mon; $('msIn').focus(); };
   $('msAdd').onclick = add; $('msIn').onkeydown = (e) => { if (e.key === 'Enter') add(); };
@@ -979,7 +1004,7 @@ function bindGoalDetail(id) {
     else if (t.dataset.msdel) { const mid = t.dataset.msdel.split(':')[1]; g.milestones = g.milestones.filter(m => m.id !== mid); save(); render(); }
     else if (t.dataset.link) { const h = t.dataset.link; g.habits = g.habits.includes(h) ? g.habits.filter(x => x !== h) : [...g.habits, h]; save(); render(); }
   };
-  if ($('gdDone')) $('gdDone').onclick = () => { g.status = 'done'; g.doneAt = Date.now(); save(); render(); fx.confetti(); toast('Goal achieved! 🏆'); };
+  if ($('gdDone')) $('gdDone').onclick = () => { g.status = 'done'; g.doneAt = Date.now(); save(); render(); fx.confetti(); toast('Goal achieved'); };
   if ($('gdReopen')) $('gdReopen').onclick = () => { g.status = 'active'; g.doneAt = null; save(); render(); };
   $('gdDel').onclick = () => confirmSheet('Delete this goal?', `“${g.title}” and its milestones will be removed. Actions you planned for it stay in their weeks.`, 'Delete', () => {
     plan().goals = plan().goals.filter(x => x !== g); save(); detail = null; render(); toast('Goal deleted');
@@ -1022,7 +1047,7 @@ function openGoalSheet(g, preset = {}) {
         gYear = st.year;
       }
       save(); closeSheet(); render();
-      if (!edit) { fx.confetti(); toast(`Goal set for ${st.year} 🎯`); }
+      if (!edit) toast(`Goal set for ${st.year}`);
     };
   };
   draw();
@@ -1060,19 +1085,19 @@ function openReviewSheet(mk) {
 function goalSummaryHTML() {
   const y = thisYear(), P = plan();
   const stale = P.goals.filter(g => g.status === 'active' && g.year < y);
-  if (stale.length) return `<section class="card c-coral goal" id="goalCard"><div class="g-top"><span class="g-lbl">⏰ ${stale[0].year} is over</span></div>
+  if (stale.length) return `<section class="card c-coral goal" id="goalCard"><div class="g-top"><span class="g-lbl">${ICON.clock.replace('<svg', '<svg class="ic-in" width="15" height="15"')}${stale[0].year} is over</span></div>
     <h2 class="g-text" style="font-size:1.3rem">How did your ${stale[0].year} goals go?</h2><p class="g-why">${plural(stale.length, 'goal')} waiting for a check-in.</p>
     <div class="g-foot"><button class="pill dark" id="gsReview" data-year="${stale[0].year}">Review ${stale[0].year}</button></div></section>`;
   const list = goalsOfYear(y).filter(g => g.status === 'active');
   if (!goalsOfYear(y).length) {
     const late = new Date().getMonth() >= 10;
-    return `<section class="card dark goal-empty" id="goalCard"><div class="row"><h3>🎯 What do you want to accomplish by the end of ${y}?</h3></div>
+    return `<section class="card dark goal-empty" id="goalCard"><div class="row"><h3>What do you want to accomplish by the end of ${y}?</h3></div>
       <div class="meta" style="opacity:.7;margin-top:6px">Set your goals in the Goals tab, break them into monthly milestones and plan each week.${late ? ` Or start planning ${y + 1}.` : ''}</div>
       <div class="ask"><input id="gQuick" maxlength="120" placeholder="e.g. Run a half marathon" autocomplete="off"><button class="pill white" id="gQuickGo">Set</button></div></section>`;
   }
   const yi = yearInfo(y), acts = weekActions(weekKey(new Date())), aDone = acts.filter(a => a.done).length;
   return `<section class="card c-coral goal" id="goalCard">
-    <div class="g-top"><span class="g-lbl">🎯 ${y} goals</span><span class="spacer"></span><button class="g-btn" id="gsOpen">Plan</button></div>
+    <div class="g-top"><span class="g-lbl">${ICON.target.replace('<svg', '<svg class="ic-in" width="15" height="15"')}${y} goals</span><span class="spacer"></span><button class="g-btn" id="gsOpen">Plan</button></div>
     <div class="g-bars" style="margin-top:12px"><div class="g-row"><span>Year</span><div class="g-bar year"><i style="width:${yi.gone * 100}%"></i></div><b class="num">${plural(yi.daysLeft, 'day')} left</b></div></div>
     <div class="gs-list">${list.slice(0, 3).map(g => `<button class="gs-item" data-goal="${g.id}"><span>${areaOf(g.area).emoji}</span><b>${esc(g.title)}</b><span class="g-bar"><i style="width:${goalPct(g) * 100}%"></i></span></button>`).join('')}
       ${list.length > 3 ? `<span class="sub" style="color:inherit;opacity:.7">+${list.length - 3} more</span>` : ''}${!list.length ? '<span class="g-why" style="margin:0">All goals for this year are done 🏆</span>' : ''}</div>
@@ -1087,7 +1112,7 @@ function bindGoalSummary() {
   if ($('gsReview')) $('gsReview').onclick = () => { gView = 'year'; gYear = +$('gsReview').dataset.year; setTab('goals'); };
   if ($('gsOpen')) $('gsOpen').onclick = () => { gView = 'year'; gYear = thisYear(); setTab('goals'); };
   if ($('gsWeek')) $('gsWeek').onclick = () => { gView = 'week'; gWeek = weekKey(new Date()); setTab('goals'); };
-  document.querySelectorAll('#goalCard [data-goal]').forEach(b => b.onclick = () => { tab = 'goals'; detail = { type: 'goal', id: b.dataset.goal }; enterAnim = true; render(); window.scrollTo({ top: 0 }); });
+  document.querySelectorAll('#goalCard [data-goal]').forEach(b => b.onclick = () => { tab = 'goals'; detail = { type: 'goal', id: b.dataset.goal }; enterAnim = 'push'; render(); window.scrollTo({ top: 0 }); });
 }
 
 // ================= Verse of the day =================
@@ -1116,7 +1141,7 @@ function verseCardHTML() {
 function verseInner(anim) {
   const v = todaysVerse(), cfg = verseCfg();
   const top = `<div class="v-top"><span class="v-lbl">${VICON.sun}Verse of the day</span><span class="spacer"></span>
-    ${cfg.saved.length ? `<button class="v-mini" id="vSaved">♥ ${cfg.saved.length}</button>` : ''}
+    ${cfg.saved.length ? `<button class="v-mini" id="vSaved" aria-label="Saved verses">${ICON.heart.replace('<svg', '<svg class="ic-in" width="13" height="13"')}${cfg.saved.length}</button>` : ''}
     <button class="v-mini" id="vTr" aria-label="Switch translation (now ${trName()})">${trName()}</button></div>`;
   if (!v) return top + (versesReq ? '<div class="v-skel" style="width:92%"></div><div class="v-skel" style="width:70%"></div><div class="v-skel" style="width:40%;margin-bottom:6px"></div>'
     : `<p class="v-text" style="color:var(--muted);font-weight:500">Couldn’t load today’s verse. Check your connection and it will appear here.</p>`);
@@ -1142,13 +1167,13 @@ function bindVerse() {
     const i = cfg.saved.indexOf(v.ref);
     if (i >= 0) cfg.saved.splice(i, 1); else cfg.saved.unshift(v.ref);
     save(); fillVerse(false);
-    if (i < 0) { toast('Verse saved ♥'); if (typeof fx !== 'undefined' && fx.hearts) { const r = $('vSave').getBoundingClientRect(); try { fx.hearts(r.left + r.width / 2, r.top + r.height / 2); } catch (e) {} } }
+    if (i < 0) toast('Verse saved');
   };
   $('vJournal').onclick = () => {
     const k = todayKey(), e = entry(k), line = `“${verseText(v)}” — ${v.ref} (${trName()})`;
     if (e.notes.includes(v.ref)) { toast('Already in today’s journal'); return; }
     e.notes = e.notes.trim() ? e.notes.trimEnd() + '\n\n' + line : line;
-    putEntry(k, e); toast('Added to today’s journal ✍️');
+    putEntry(k, e); toast('Added to today’s journal');
   };
   $('vShare').onclick = async () => {
     const text = `“${verseText(v)}” — ${v.ref} (${trName()})`;
@@ -1175,10 +1200,10 @@ let detail = null;           // {type:'habit', id}
 
 // ================= Motion =================
 const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-let enterAnim = true;        // stagger cards in on the next render
+let enterAnim = 'first';     // 'first' (app opens: cards rise in), 'push'/'pop' (a page opened from a list), false (tab switch: no animation)
 let slideDir = 0;            // journal day change: -1 / 1
 const afterQueue = [];       // small effects to run once the new DOM is in place
-const ease = 'cubic-bezier(.2,.8,.2,1)';
+const ease = 'cubic-bezier(.23,1,.32,1)';   // one strong ease-out for everything time-based
 const anim = (el, kf, opts) => (!el || RM() || !el.animate) ? null : el.animate(kf, opts);
 
 const fx = (() => {
@@ -1249,11 +1274,14 @@ function countUp(el) {
 function afterRender() {
   const app = $('app');
   updateNav();
-  if (enterAnim && !RM()) {
-    // Cards rise in one after another
+  if ((enterAnim === 'push' || enterAnim === 'pop') && !RM()) {
+    // a page opened from a list slides in from the side it comes from; nothing else moves
+    anim(app, [{ opacity: 0, transform: `translateX(${enterAnim === 'push' ? 18 : -18}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: ease });
+  } else if (enterAnim && !RM()) {
+    // Only when the app first opens: cards rise in one after another
     const items = [];
     for (const el of app.children) { if (el.classList.contains('stack') && el.children.length) items.push(...el.children); else items.push(el); }
-    items.slice(0, 14).forEach((el, i) => anim(el, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: i * 50, easing: ease, fill: 'backwards' }));
+    items.slice(0, 8).forEach((el, i) => anim(el, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: i * 35, easing: ease, fill: 'backwards' }));
     // Bars fill, knobs travel, numbers count, charts draw
     app.querySelectorAll('.bar > div').forEach(b => anim(b, [{ width: '0%' }, { width: b.style.width || '0%' }], { duration: 900, delay: 150, easing: ease, fill: 'backwards' }));
     app.querySelectorAll('.dtrack .knob').forEach(k => { const to = k.style.left; if (to) anim(k, [{ left: '7%' }, { left: to }], { duration: 1100, delay: 250, easing: ease, fill: 'backwards' }); });
@@ -1261,7 +1289,7 @@ function afterRender() {
     app.querySelectorAll('svg.spark, .chart-card svg').forEach(svg => anim(svg, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 1100, delay: 300, easing: 'ease-out', fill: 'backwards' }));
   }
   if (slideDir && !RM()) {
-    [...app.children].slice(2).forEach((el, i) => anim(el, [{ opacity: 0, transform: `translateX(${slideDir * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, delay: i * 35, easing: ease, fill: 'backwards' }));
+    [...app.children].slice(2).forEach((el) => anim(el, [{ opacity: 0, transform: `translateX(${slideDir * 18}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: ease, fill: 'backwards' }));
   }
   enterAnim = false; slideDir = 0;
   while (afterQueue.length) afterQueue.shift()();
@@ -1280,7 +1308,7 @@ function celebrateCheck(sel, color) {
   });
 }
 
-function setTab(t) { if (t !== tab || detail) enterAnim = true; if (t === 'pet' && t !== tab) petGreet = true; tab = t; detail = null; render(); window.scrollTo({ top: 0 }); }
+function setTab(t) { enterAnim = false; if (t === 'pet' && t !== tab) petGreet = true; tab = t; detail = null; render(); window.scrollTo({ top: 0 }); }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
 function render() {
@@ -1317,7 +1345,7 @@ function bindIntro() {
     if (!n) { $('nameIn').focus(); toast('Type your name first'); return; }
     D.name = n;
     if (!D.habits.length && !D.countdowns.length) seed();
-    save(); enterAnim = true; render();
+    save(); enterAnim = 'first'; render();
     afterQueue.push(() => fx.confetti());
   };
   $('goBtn').onclick = go;
@@ -1425,7 +1453,7 @@ function spendCardHTML() {
     else { over = left < 0; big = fmt(left); meta = over ? 'over today’s budget' : 'left to spend today'; }
   } else if (s) { big = s.date === todayKey() ? fmt(s.spentToday) : fmt(0); meta = 'spent today'; }
   return `<a class="card dark" href="../spend/" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit">
-    <span style="width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-size:1.4rem;flex:none;background:${over ? 'var(--coral)' : 'var(--yellow)'}">💸</span>
+    <span style="width:46px;height:46px;border-radius:16px;display:grid;place-items:center;flex:none;color:var(--ink);background:${over ? 'var(--coral)' : 'var(--yellow)'}">${ICON.wallet.replace('<svg', '<svg width="22" height="22"')}</span>
     <span style="flex:1;min-width:0"><span class="sub" style="margin:0;display:block">Spend</span><b class="num" style="font-family:var(--display);font-weight:600;font-size:1.25rem;letter-spacing:-.02em${over ? ';color:var(--coral)' : ''}">${big}</b><span class="sub" style="display:block">${meta}</span></span>
     ${ICON.arrow.replace('<svg', '<svg width="22" height="22"')}
   </a>`;
@@ -1443,7 +1471,7 @@ function installCardHTML() {
   if (NATIVE || isStandalone() || store.flag('installHidden')) return '';
   if (!installEvt && !isIOS()) return '';
   return `<div class="card c-blue" id="installCard">
-    <div class="row"><img src="icons/icon-192.png" alt="" width="48" height="48" style="border-radius:14px"><div class="spacer"><h3>Put Dayflow on your home screen</h3><div class="meta">${installEvt ? 'Opens full screen and works offline.' : 'Tap the Share button in Safari, then “Add to Home Screen”.'}</div></div></div>
+    <div class="row"><img src="icons/icon-192.png" alt="" width="48" height="48" style="border-radius:16px"><div class="spacer"><h3>Put Dayflow on your home screen</h3><div class="meta">${installEvt ? 'Opens full screen and works offline.' : 'Tap the Share button in Safari, then “Add to Home Screen”.'}</div></div></div>
     <div class="row" style="margin-top:12px">${installEvt ? '<button class="pill" id="installBtn" style="background:#0b0b0b;color:#fff">Install app</button>' : ''}<button class="pill" id="installHide" style="border:1.5px solid rgba(11,11,11,.35)">Not now</button></div>
   </div>`;
 }
@@ -1475,8 +1503,8 @@ function toggleHabit(id, k) {
   const s = streak(h);
   const on = !!h.log[k];
   const todays = D.habits.filter(x => scheduled(x, new Date()));
-  if (on && k === todayKey() && todays.length > 1 && todays.every(x => isDone(x, k))) { toast('All habits done today! 🎉'); afterQueue.push(() => fx.confetti()); }
-  else if (on && k === todayKey() && s > 1 && [3, 7, 14, 21, 30, 50, 100].includes(s)) { toast(`🔥 ${s}-day streak on ${h.name}!`); afterQueue.push(() => fx.confetti()); }
+  if (on && k === todayKey() && todays.length > 1 && todays.every(x => isDone(x, k))) { toast('All habits done today'); afterQueue.push(() => fx.confetti()); }
+  else if (on && k === todayKey() && s > 1 && [3, 7, 14, 21, 30, 50, 100].includes(s)) { toast(`${s}-day streak on ${h.name}`); afterQueue.push(() => fx.confetti()); }
   return on;
 }
 
@@ -1511,7 +1539,7 @@ function habitCard(h, d) {
     <span class="emo">${esc(h.emoji)}</span>
     <button class="t" data-open="${h.id}">
       <b>${esc(h.name)}</b>
-      <span>${on ? `🔥 ${s} day${s === 1 ? '' : 's'} · ${daysLabel(h.days)}` : `Rest day · ${daysLabel(h.days)}`}</span>
+      <span>${on ? `${ICON.flame.replace('<svg', '<svg class="ic-in" width="13" height="13"')}${s} day${s === 1 ? '' : 's'} · ${daysLabel(h.days)}` : `Rest day · ${daysLabel(h.days)}`}</span>
       <div class="days7">${Array.from({ length: 7 }, (_, i) => { const x = addDays(monday, i); return `<i class="${!scheduled(h, x) ? 'na' : isDone(h, keyOf(x)) ? 'on' : ''}"></i>`; }).join('')}</div>
     </button>
     ${on ? `<button class="check ${isDone(h, k) ? 'on' : ''}" data-toggle="${h.id}" aria-label="Mark ${esc(h.name)} done" aria-pressed="${isDone(h, k)}">${ICON.check}</button>` : ''}
@@ -1530,7 +1558,7 @@ function bindHabits() {
     else afterQueue.push(() => anim(document.querySelector(`[data-toggle="${id}"]`), [{ transform: 'scale(.85)' }, { transform: 'scale(1)' }], { duration: 250, easing: ease }));
     render();
   });
-  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { detail = { type: 'habit', id: b.dataset.open }; enterAnim = true; render(); window.scrollTo({ top: 0 }); });
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { detail = { type: 'habit', id: b.dataset.open }; enterAnim = 'push'; render(); window.scrollTo({ top: 0 }); });
 }
 
 function habitDetailHTML(id) {
@@ -1569,7 +1597,7 @@ function habitDetailHTML(id) {
     </div>`;
 }
 function bindHabitDetail(id) {
-  $('dBack').onclick = () => { detail = null; enterAnim = true; render(); };
+  $('dBack').onclick = () => { detail = null; enterAnim = 'pop'; render(); };
   $('dEdit').onclick = () => openHabitSheet(D.habits.find(x => x.id === id));
   $('dDelete').onclick = () => confirmSheet('Delete this habit?', 'Its whole history will be removed. This can\'t be undone.', 'Delete habit', () => {
     D.habits = D.habits.filter(x => x.id !== id); save(); detail = null; render(); toast('Habit deleted');
@@ -1669,8 +1697,8 @@ function dayPanelHTML(k) {
         ${!items.length && !cds.length ? `<div class="empty" style="padding:10px 4px">${k < tk ? 'Nothing was planned.' : 'Nothing planned yet.'}</div>` : ''}
       </div>
       ${sched.length || j ? `<div class="day-meta">
-        ${sched.length ? `<button class="dmeta" id="calHabits"><span>✅</span><span class="dt"><b>Habits ${k <= tk ? `${p.done}/${p.total}` : `· ${sched.length} planned`}</b><small>${sched.map(h => `${esc(h.emoji)}${k <= tk && isDone(h, k) ? '✓' : ''}`).join(' ')}</small></span>${ICON.right}</button>` : ''}
-        ${k <= tk ? `<button class="dmeta" id="calJournal"><span>${j && j.mood >= 0 ? MOODS[j.mood] : '📝'}</span><span class="dt"><b>${j ? 'Journal entry' : 'No journal entry'}</b><small>${j ? esc((j.notes || j.grateful || j.focus.filter(Boolean).join(', ') || '').slice(0, 70)) || 'Mood logged' : 'Tap to write one'}</small></span>${ICON.right}</button>` : ''}
+        ${sched.length ? `<button class="dmeta" id="calHabits"><span>${ICON.checkCircle.replace('<svg', '<svg width="20" height="20"')}</span><span class="dt"><b>Habits ${k <= tk ? `${p.done}/${p.total}` : `· ${sched.length} planned`}</b><small>${sched.map(h => `${esc(h.emoji)}${k <= tk && isDone(h, k) ? '✓' : ''}`).join(' ')}</small></span>${ICON.right}</button>` : ''}
+        ${k <= tk ? `<button class="dmeta" id="calJournal"><span>${j && j.mood >= 0 ? MOODS[j.mood] : ICON.pen.replace('<svg', '<svg width="20" height="20"')}</span><span class="dt"><b>${j ? 'Journal entry' : 'No journal entry'}</b><small>${j ? esc((j.notes || j.grateful || j.focus.filter(Boolean).join(', ') || '').slice(0, 70)) || 'Mood logged' : 'Tap to write one'}</small></span>${ICON.right}</button>` : ''}
       </div>` : ''}
     </section>`;
 }
@@ -1752,7 +1780,7 @@ function openEventSheet(ev, preset = {}) {
       ${st.kind === 'event' ? `<div class="field"><span>Repeat</span><div class="area-row">${REPEATS.map(([k, l]) => `<button class="chip ${st.repeat === k ? '' : 'off'}" data-rep="${k}">${l}</button>`).join('')}</div></div>
         <div class="field"><span>Color</span><div class="color-row">${COLORS.map(x => `<button data-col="${x}" class="${x === st.color ? 'on' : ''}" style="background:var(--${x})" aria-label="${x}"></button>`).join('')}</div></div>
         <label class="field"><span>Note (optional)</span><input id="evNote" maxlength="80" placeholder="Where, who, what to bring" value="${esc(st.note || '')}"></label>` : ''}
-      <div class="btn-row">${edit ? '<button class="wide-btn ghost danger" id="evDel">Delete</button>' : ''}<button class="wide-btn" id="evSave">${edit ? 'Save' : st.kind === 'countdown' ? 'Next' : 'Add'} ${ICON.arrow}</button></div>`);
+      <div class="btn-row">${edit ? '<button class="wide-btn ghost danger" id="evDel">Delete</button>' : ''}<button class="wide-btn" id="evSave">${edit ? 'Save changes' : st.kind === 'countdown' ? 'Next' : 'Add'} ${ICON.arrow}</button></div>`);
     const keep = () => { st.title = $('evTitle').value; st.date = $('evDate').value; st.time = $('evTime').value; if ($('evNote')) st.note = $('evNote').value; };
     document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { keep(); st.kind = b.dataset.kind; draw(); });
     document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { keep(); st.repeat = b.dataset.rep; draw(); });
@@ -1787,7 +1815,7 @@ function agendaHTML() {
   if (!items.length && !cds.length) return '';
   const rows = [...cds.map(c => `<div class="ag-row"><span>${esc(c.emoji)}</span><b>${esc(c.title)}</b><small>today!</small></div>`),
     ...items.slice(0, 4).map(e => `<div class="ag-row ${e.done ? 'done' : ''}"><span>${e.kind === 'todo' ? (e.done ? '☑' : '☐') : `<i class="m-ev" style="background:var(--${e.color || 'blue'})"></i>`}</span><b>${esc(e.title)}</b><small>${e.time ? fmtTime(e.time) : e.kind === 'todo' ? '' : 'All day'}</small></div>`)];
-  return `<button class="card dark agenda" id="agenda" style="text-align:left;width:100%"><div class="row"><h3>📅 Today</h3><span class="spacer"></span><span class="sub" style="margin:0">${items.length + cds.length} planned</span></div>
+  return `<button class="card dark agenda" id="agenda" style="text-align:left;width:100%"><div class="row"><h3 class="h-ic">${ICON.calendar.replace('<svg', '<svg class="ic-in" width="18" height="18"')}Today</h3><span class="spacer"></span><span class="sub" style="margin:0">${items.length + cds.length} planned</span></div>
     <div class="ag-list">${rows.join('')}${items.length > 4 ? `<span class="sub">+${items.length - 4} more</span>` : ''}</div></button>`;
 }
 
@@ -1806,7 +1834,7 @@ function openCountdownSheet(c) {
       </div>
       <div class="field"><span>Icon</span><div class="emoji-row">${CD_EMOJI.map(e => `<button data-emo="${e}" class="${e === st.emoji ? 'on' : ''}">${e}</button>`).join('')}</div></div>
       <div class="field"><span>Color</span><div class="color-row">${COLORS.map(x => `<button data-col="${x}" class="${x === st.color ? 'on' : ''}" style="background:var(--${x})" aria-label="${x}"></button>`).join('')}</div></div>
-      <button class="wide-btn" id="cSave">${edit ? 'Save changes' : 'Start countdown'} ${ICON.arrow}</button>`);
+      <button class="wide-btn" id="cSave">${edit ? 'Save changes' : 'Create countdown'} ${ICON.arrow}</button>`);
     const keep = () => { st.title = $('cTitle').value; st.date = $('cDate').value; st.time = $('cTime').value; };
     document.querySelectorAll('[data-emo]').forEach(b => b.onclick = () => { keep(); st.emoji = b.dataset.emo; draw(); });
     document.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { keep(); st.color = b.dataset.col; draw(); });
@@ -1831,7 +1859,7 @@ function tick(first) {
   for (const c of D.countdowns) {
     const p = cdParts(c);
     document.querySelectorAll(`[data-cd-days="${c.id}"]`).forEach(el => { el.innerHTML = p.past ? `Done<small>${p.days ? p.days + ' day' + (p.days === 1 ? '' : 's') + ' ago' : 'today'}</small>` : `${p.days}<small>day${p.days === 1 ? '' : 's'}</small>`; });
-    document.querySelectorAll(`[data-cd-clock="${c.id}"]`).forEach(el => { el.textContent = p.past ? '🎉 It\'s here' : `${pad(p.h)}:${pad(p.m)}:${pad(p.s)} left`; });
+    document.querySelectorAll(`[data-cd-clock="${c.id}"]`).forEach(el => { el.textContent = p.past ? 'It\'s here' : `${pad(p.h)}:${pad(p.m)}:${pad(p.s)} left`; });
     document.querySelectorAll(`[data-cd-clock4="${c.id}"]`).forEach(el => {
       el.innerHTML = p.past ? '' : [['days', p.days], ['hrs', p.h], ['min', p.m], ['sec', p.s]].map(([l, v]) => `<span>${l === 'days' ? v : pad(v)}<small>${l}</small></span>`).join('');
       if (!first && !p.past) anim(el.lastElementChild, [{ transform: 'translateY(-5px)', opacity: .35 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.3,1.5,.5,1)' });
@@ -1956,9 +1984,9 @@ function petHTML() {
       <div class="pet-mood-chip">${{ happy: '😆 Ecstatic', content: '😏 Content', sad: '😤 Hungry', sleep: '😴 Sleepy', fainted: '💀 Fainted' }[st.mood]}</div>
     </div>
     <div class="card dark stack" style="gap:12px">
-      ${petBar('❤️ Health', `${st.hp}/100`, st.hp / 100, 'var(--pink)')}
-      ${petBar('🍣 Today\'s meals', `${st.n}/${st.total}`, st.total ? st.n / st.total : 1, 'var(--yellow)')}
-      ${petBar(`⭐ Level ${st.level}`, `${st.xp - st.lvlStart}/${st.lvlEnd - st.lvlStart} XP`, xpPct, 'var(--blue)')}
+      ${petBar(`${ICON.heart.replace('<svg', '<svg class="ic-in" width="14" height="14"')}Health`, `${st.hp}/100`, st.hp / 100, 'var(--pink)')}
+      ${petBar(`${ICON.bowl.replace('<svg', '<svg class="ic-in" width="14" height="14"')}Today’s meals`, `${st.n}/${st.total}`, st.total ? st.n / st.total : 1, 'var(--yellow)')}
+      ${petBar(`${ICON.star.replace('<svg', '<svg class="ic-in" width="14" height="14"')}Level ${st.level}`, `${st.xp - st.lvlStart}/${st.lvlEnd - st.lvlStart} XP`, xpPct, 'var(--blue)')}
       <div class="sub" style="margin:0">${st.fainted ? 'Finish <b>all</b> of today\'s habits to wake ' + esc(P.name) + ' up.' : st.risk ? `If today ends like this, ${esc(P.name)} loses <b>${st.risk} health</b>. Finishing everything heals 12.` : st.total ? `All fed! ${esc(P.name)} heals 12 health at midnight.` : 'No habits scheduled today: a rest day.'}</div>
     </div>
     <div class="grid2">
@@ -1978,8 +2006,8 @@ function petHTML() {
     </div>
     <div class="card dark">
       <h3>Last 7 days</h3>
-      <div class="pet-week">${days7.map(k => { const s = hist[k]; return `<div><span>${{ full: '💖', part: '💔', miss: '🖤', rest: '💤' }[s] || '·'}</span><small>${DOW_LONG[dow(fromKey(k))]}</small></div>`; }).join('')}</div>
-      <div class="sub" style="font-size:.72rem;margin-top:8px">💖 all done · 💔 some missed · 🖤 none done · 💤 rest day</div>
+      <div class="pet-week">${days7.map(k => { const s = hist[k]; return `<div><span class="pw-dot ${s || 'none'}"></span><small>${DOW_LONG[dow(fromKey(k))]}</small></div>`; }).join('')}</div>
+      <div class="pw-legend"><span><i class="pw-dot full"></i>All done</span><span><i class="pw-dot part"></i>Some missed</span><span><i class="pw-dot miss"></i>None done</span><span><i class="pw-dot rest"></i>Rest day</span></div>
     </div>
     <div class="section-title"><h2>Unlocks</h2><span class="sub">Level up to dress ${esc(P.name)} up</span></div>
     <div class="grid2">${PET_UNLOCKS.map(u => `<div class="unlock ${st.level >= u.lvl ? 'on' : ''}"><span>${u.icon}</span><b>${u.name}</b><small>${st.level >= u.lvl ? 'Unlocked' : 'Level ' + u.lvl}</small></div>`).join('')}</div>`;
@@ -2050,7 +2078,7 @@ function petWidgetHTML() {
   const text = { happy: `${P.name} is stuffed and happy!`, content: `${P.name} wants ${st.total - st.n} more habit${st.total - st.n === 1 ? '' : 's'}`, sad: `${P.name} is hungry 🥺`, sleep: `${P.name} is asleep`, fainted: `${P.name} fainted! Do all habits to revive` }[st.mood];
   return `<button class="card dark pet-widget" id="petWidget">
     <span class="pw-pet">${mimicHTML(st.mood, 'mini')}</span>
-    <span class="pw-t"><b>${esc(text)}</b><span class="sub">Lv ${st.level} · ❤️ ${st.hp}/100</span>
+    <span class="pw-t"><b>${esc(text)}</b><span class="sub">Lv ${st.level} · ${ICON.heart.replace('<svg', '<svg class="ic-in" width="12" height="12"')}${st.hp}/100</span>
     <span class="bar" style="margin-top:8px"><span style="display:block;height:100%;width:${st.hp}%;background:var(--pink);border-radius:999px"></span></span></span>
   </button>`;
 }
@@ -2062,7 +2090,7 @@ function journalHTML() {
   const recent = Object.keys(D.journal).sort().reverse().slice(0, 12);
   const moodVals = Array.from({ length: 14 }, (_, i) => { const x = D.journal[keyOf(addDays(new Date(), i - 13))]; return x && x.mood >= 0 ? x.mood : null; });
   return `
-    <div class="topbar"><h1>Journal</h1><span class="pill ghost num" title="Days in a row with an entry">🔥 ${journalStreak()}</span></div>
+    <div class="topbar"><h1>Journal</h1><span class="pill ghost num" title="Days in a row with an entry">${ICON.flame.replace('<svg', '<svg class="ic-in" width="16" height="16"')}${journalStreak()}</span></div>
     <div class="daynav">
       <button class="circle" id="jPrev" aria-label="Previous day">${ICON.left}</button>
       <div class="lbl"><b>${isToday ? 'Today' : fmtDate(d, { weekday: 'long' })}</b><span class="sub">${fmtDate(d, { month: 'long', day: 'numeric', year: 'numeric' })}</span></div>
@@ -2149,7 +2177,7 @@ function bindJournal() {
   document.querySelectorAll('[data-focus]').forEach(inp => inp.oninput = () => { e.focus[+inp.dataset.focus] = inp.value; if (!inp.value.trim()) e.done[+inp.dataset.focus] = false; debounced(); });
   $('jNotes').oninput = (ev) => { e.notes = ev.target.value; debounced(); };
   $('jGrateful').oninput = (ev) => { e.grateful = ev.target.value; debounced(); };
-  document.querySelectorAll('[data-entry]').forEach(b => b.onclick = () => { journalDay = b.dataset.entry; enterAnim = true; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  document.querySelectorAll('[data-entry]').forEach(b => b.onclick = () => { journalDay = b.dataset.entry; enterAnim = 'push'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 }
 
 // ================= Sheets =================
@@ -2278,16 +2306,16 @@ function swipeTabs(order, getTab, go, blocked) {
     const dir = dx < 0 ? 1 : -1;
     try { navigator.vibrate && navigator.vibrate(8); } catch (err) {}
     if (RM()) { reset(false); go(order[next]); return; }
-    app.style.transition = 'transform .15s ease-in, opacity .15s ease-in';
+    app.style.transition = 'transform .12s ease-out, opacity .12s ease-out';
     app.style.transform = `translateX(${-dir * 70}px)`; app.style.opacity = '0';
     setTimeout(() => {
       app.style.transition = 'none'; app.style.transform = `translateX(${dir * 70}px)`; app.style.opacity = '0';
       go(order[next]);
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        app.style.transition = 'transform .3s cubic-bezier(.2,.9,.3,1), opacity .3s';
+        app.style.transition = 'transform .24s cubic-bezier(.23,1,.32,1), opacity .24s';
         app.style.transform = ''; app.style.opacity = '';
       }));
-    }, 150);
+    }, 120);
   };
   document.addEventListener('touchend', end, { passive: true });
   document.addEventListener('touchcancel', () => { if (active && lock === 'x') reset(true); active = false; }, { passive: true });
